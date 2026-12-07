@@ -36500,6 +36500,9 @@ mod tests {
             Track {
                 id: Some("bars".into()),
                 uri: "spotify:track:bars".into(),
+                external_ids: crate::api::models::ExternalIds {
+                    isrc: Some("USRC17607839".into()),
+                },
                 album: Some(Album {
                     id: "either-or".into(),
                     name: "Either/Or".into(),
