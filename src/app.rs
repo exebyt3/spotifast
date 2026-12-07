@@ -38074,11 +38074,11 @@ mod tests {
             ..LocalState::default()
         };
         assert_eq!(
-            autoplay_seed(list.as_deref(), true, &playing, &stopped).as_deref(),
+            autoplay_seed(list.as_deref(), true, false, &playing, &stopped).as_deref(),
             Some("spotify:track:last")
         );
         assert_eq!(
-            autoplay_seed(list.as_deref(), false, &playing, &stopped),
+            autoplay_seed(list.as_deref(), false, false, &playing, &stopped),
             None
         );
         let tracks = local_load(
