@@ -11405,6 +11405,24 @@ impl App {
             Target::Remote(None) if !self.local_ready && self.local_player_coming() => {
                 self.queued_play = Some(request);
             }
+            // Playback is set up and its engine is reconnecting after a
+            // failure: hold the choice and try the saved grant again, so the
+            // song plays the moment the engine is back, instead of popping
+            // the device picker at a listener whose device is only offline.
+            Target::Remote(None)
+                if self.remote_elsewhere().is_none()
+                    && self.settings.playback_authorized
+                    && self.is_connected()
+                    && !self
+                        .user
+                        .as_ref()
+                        .and_then(|user| user.product.as_deref())
+                        .is_some_and(|product| product != "premium")
+                    && matches!(self.local_playback, LocalPlayback::Failed(_)) =>
+            {
+                self.queued_play = Some(request);
+                self.backend.send(Command::AuthorizePlayback);
+            }
             Target::Remote(None) if self.remote_elsewhere().is_none() => {
                 // No remote device is active, and this computer's player is
                 // not coming. Never ask Spotify to play "nowhere": ask for a
@@ -21298,6 +21316,38 @@ mod tests {
 
         assert!(app.queued_play.is_some());
         assert!(!app.show_devices, "startup is not a missing-device error");
+    }
+
+    /// A play while an authorized engine retries a failed connection is
+    /// held and retried through the saved grant, not sent to the device
+    /// picker for a device the listener does not have.
+    #[test]
+    fn a_play_while_the_engine_retries_a_failure_is_held() {
+        let mut app = headless_app();
+        app.local_ready = false;
+        app.local_playback = LocalPlayback::Failed("Couldn't reach Spotify".into());
+        app.auth = AuthStatus::Connected {
+            username: "alice".into(),
+        };
+        app.settings.playback_authorized = true;
+        app.user = Some(User {
+            id: "alice".into(),
+            product: Some("premium".into()),
+            ..Default::default()
+        });
+        app.remote = None;
+        app.selected_device = None;
+        assert!(matches!(app.target(), Target::Remote(None)));
+
+        app.start_play(PlayRequest::tracks(vec!["spotify:track:held".into()]), false);
+
+        assert!(
+            app.queued_play.is_some(),
+            "the choice waits for the engine"
+        );
+        assert!(!app.show_devices, "the device picker stays closed");
+        assert_eq!(app.backend.take_playback_authorizations().len(), 1);
+        app.backend.shutdown();
     }
 
     /// Previous and Next move a restored track without starting playback.

@@ -1282,6 +1282,8 @@ pub struct Backend {
     #[cfg(test)]
     player_commands: std::sync::Mutex<Vec<PlayerCommand>>,
     #[cfg(test)]
+    playback_authorizations: std::sync::Mutex<Vec<()>>,
+    #[cfg(test)]
     album_type_requests: std::sync::Mutex<Vec<Vec<String>>>,
     #[cfg(test)]
     home_episode_requests: std::sync::Mutex<Vec<(Vec<String>, u64)>>,
@@ -1387,6 +1389,8 @@ impl Backend {
             #[cfg(test)]
             player_commands: std::sync::Mutex::new(Vec::new()),
             #[cfg(test)]
+            playback_authorizations: std::sync::Mutex::new(Vec::new()),
+            #[cfg(test)]
             album_type_requests: std::sync::Mutex::new(Vec::new()),
             #[cfg(test)]
             home_episode_requests: std::sync::Mutex::new(Vec::new()),
@@ -1416,6 +1420,13 @@ impl Backend {
     }
 
     pub fn send(&self, command: Command) {
+        #[cfg(test)]
+        if matches!(command, Command::AuthorizePlayback) {
+            self.playback_authorizations
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .push(());
+        }
         #[cfg(test)]
         if let Command::StoreLibraryCache(cache) = &command {
             self.library_cache_stores
@@ -1723,6 +1734,16 @@ impl Backend {
         std::mem::take(&mut *self.player_commands.lock().unwrap())
     }
 
+    #[cfg(test)]
+    pub(crate) fn take_playback_authorizations(&self) -> Vec<()> {
+        std::mem::take(
+            &mut *self
+                .playback_authorizations
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()),
+        )
+    }
+
     pub fn player(&self, command: PlayerCommand) {
         #[cfg(test)]
         self.player_commands.lock().unwrap().push(command.clone());
@@ -2027,6 +2048,9 @@ struct Worker {
     resume: Option<PlaybackResume>,
     /// A pickup in flight: the load to repeat and how often it was tried.
     resume_verify: Option<(PlaybackResume, u8)>,
+    /// What the listener chose to play while the engine was reconnecting,
+    /// to load once the next one is up. It outranks the pre-drop resume.
+    pending_load: Option<LoadSpec>,
     /// The player of an engine whose session dropped, still playing what it
     /// had fetched, for the next engine to carry on with (#268).
     kept_player: Option<KeptPlayer>,
@@ -2144,6 +2168,7 @@ impl Worker {
             reconnects: Vec::new(),
             resume: None,
             resume_verify: None,
+            pending_load: None,
             kept_player: None,
             stall_recoveries: Vec::new(),
             stall_total: Vec::new(),
@@ -2600,6 +2625,37 @@ impl Worker {
                         // pauses and plays on its own player (#268).
                         None if command == PlayerCommand::Toggle
                             && self.kept_player.as_ref().is_some_and(KeptPlayer::toggle) => {}
+                        // The engine is only reconnecting, in retry backoff
+                        // or waiting for the network: playback is set up,
+                        // so the command is held for its next engine rather
+                        // than answered with a setup prompt.
+                        None if self.local_playback_configured() => match command {
+                            PlayerCommand::Load(spec) => {
+                                // Something else chosen: the old song stops.
+                                self.stop_kept_player();
+                                self.pending_load = Some(spec);
+                                self.resume_engine_now();
+                            }
+                            PlayerCommand::Shuffle(enabled) => {
+                                if let Some(spec) = &mut self.pending_load {
+                                    spec.shuffle = Some(enabled);
+                                }
+                            }
+                            PlayerCommand::Repeat(mode) => {
+                                if let Some(spec) = &mut self.pending_load {
+                                    spec.repeat = Some(mode);
+                                }
+                            }
+                            PlayerCommand::Volume(volume)
+                            | PlayerCommand::VolumePreview(volume) => {
+                                self.engine_config.initial_volume = volume;
+                            }
+                            PlayerCommand::Toggle
+                            | PlayerCommand::Next
+                            | PlayerCommand::Previous
+                            | PlayerCommand::Transfer => self.resume_engine_now(),
+                            _ => {}
+                        },
                         None => {
                             if matches!(&command, PlayerCommand::Load(_)) {
                                 // Something else chosen: the old song stops.
@@ -3694,6 +3750,7 @@ impl Worker {
         self.premium = None;
         self.resume = None;
         self.resume_verify = None;
+        self.pending_load = None;
         self.waiting_for_network = false;
         self.cancel_engine_retry();
         self.authorize_if_rejected = false;
@@ -3806,6 +3863,31 @@ impl Worker {
                 return;
             }
             self.connect_engine(credentials);
+        }
+    }
+
+    /// Whether a streaming session is expected back: an account that can
+    /// have one is signed in, and its engine is connecting, waiting for the
+    /// network, or has a grant to reconnect with. A player command that
+    /// arrives here is held for that engine, not answered with a setup
+    /// prompt for playback the listener already set up.
+    fn local_playback_configured(&self) -> bool {
+        (self.signed_in || self.session_may_sign_in())
+            && self.premium != Some(false)
+            && self.cancel_signin.is_none()
+            && (self.engine_busy
+                || self.waiting_for_network
+                || self.playback_grant.is_some()
+                || self.pending_playback_grant.is_some())
+    }
+
+    /// Bring the engine back for a player command that arrived while it was
+    /// down: a click cancels the retry backoff and reconnects at once.
+    fn resume_engine_now(&mut self) {
+        if !self.engine_busy && !self.waiting_for_network && self.network_reachable {
+            self.cancel_engine_retry();
+            self.reconnects.clear();
+            self.resume_engine();
         }
     }
 
@@ -4163,6 +4245,7 @@ impl Worker {
         };
         self.cancel_engine_retry();
         self.credentials.invalidate(CredentialSlot::Playback);
+        self.pending_load = None;
         self.authorization_attempt += 1;
         let attempt = self.authorization_attempt;
         let lease = self.credentials.lease(CredentialSlot::Playback);
@@ -4403,6 +4486,13 @@ impl Worker {
                 self.kept_player = None;
                 let engine = Arc::new(engine);
                 self.heard = Some(engine.heard());
+                // What the listener chose while the engine was down takes
+                // precedence over what it played before the drop.
+                let pending_load = self.pending_load.take();
+                if pending_load.is_some() {
+                    self.resume = None;
+                    self.resume_verify = None;
+                }
                 if let Some(spec) = self.resume.take() {
                     // Delay resume until Spirc finishes registering. An early
                     // load can return 400 and leave playback stopped. Verify
@@ -4410,10 +4500,17 @@ impl Worker {
                     self.resume_verify = Some((spec, 0));
                     self.schedule_resume_check(1_500);
                 }
-                self.engine = Some(engine);
+                self.engine = Some(engine.clone());
                 self.start_rootlist();
                 self.reconnects.clear();
                 self.emit(Event::Playback(LocalPlayback::Ready { device_id }));
+                if let Some(spec) = pending_load {
+                    if session_context_of(&spec).is_some() {
+                        self.load_session_context(spec);
+                    } else if let Err(error) = engine.command(PlayerCommand::Load(spec)) {
+                        self.emit(Event::Error(format!("Playback error: {error}")));
+                    }
+                }
                 self.start_album_type_lookup();
                 self.start_audiobook_lookup();
                 self.start_playlist_header_lookup();
@@ -4432,6 +4529,7 @@ impl Worker {
                     if session_drops_exhausted(&mut self.reconnects, now) {
                         self.pending_playback_grant = None;
                         self.resume = None;
+                        self.pending_load = None;
                         self.stop_kept_player();
                         let message = "Local playback keeps dropping. Re-enable it from Settings.";
                         self.fail_waiting_prerelease(message);
@@ -4467,6 +4565,7 @@ impl Worker {
                     // session dropped, so music comes back with the network.
                     if !retrying {
                         self.resume = None;
+                        self.pending_load = None;
                         self.stop_kept_player();
                     }
                     if !quiet {
@@ -4491,6 +4590,7 @@ impl Worker {
             }
             self.stop_kept_player();
             self.pending_playback_grant = None;
+            self.pending_load = None;
             let credential_stored = self.playback_grant.is_some();
             if credential_stored {
                 self.emit(Event::Playback(LocalPlayback::Failed(
@@ -11499,6 +11599,132 @@ mod tests {
 
         assert!(worker.resume.is_none());
         assert!(worker.waiting_for_network);
+    }
+
+    /// A song chosen while the engine reconnects after a drop is held for
+    /// the next engine and reconnects at once, not answered with the setup
+    /// prompt for playback the listener already set up.
+    #[test]
+    fn a_load_while_the_engine_reconnects_is_held_for_it() {
+        let (runtime, mut worker, events) =
+            super::authorization_tests::worker("load-while-reconnecting");
+        let _entered = runtime.enter();
+        super::authorization_tests::verify(&mut worker, ApiSource::Shared, "alice");
+        worker.playback_grant = Some(Credentials::with_password("alice", "grant"));
+        // A quiet retry failed and sits in its backoff.
+        worker.engine_retries = 2;
+        let spec = LoadSpec {
+            uris: vec!["spotify:track:a".into()],
+            play: true,
+            ..LoadSpec::default()
+        };
+
+        let (commands, receiver) = mpsc::unbounded_channel();
+        commands
+            .send(Command::Player(PlayerCommand::Load(spec)))
+            .unwrap();
+        commands.send(Command::Shutdown).unwrap();
+        runtime.block_on(worker.run(receiver));
+
+        assert_eq!(
+            worker.pending_load.as_ref().unwrap().uris,
+            ["spotify:track:a".to_string()]
+        );
+        assert_eq!(worker.engine_retries, 0, "the click cancels the backoff");
+        assert!(worker.engine_busy, "the engine reconnects at once");
+        let received: Vec<_> = events.try_iter().collect();
+        assert!(
+            received
+                .iter()
+                .any(|event| matches!(event, Event::Playback(LocalPlayback::Connecting)))
+        );
+        assert!(received.iter().all(|event| !matches!(
+            event,
+            Event::Error(message) if message == "Local playback isn't set up on this computer yet"
+        )));
+    }
+
+    /// A song chosen while a connection is already under way waits for it,
+    /// without a second connection or the setup prompt.
+    #[test]
+    fn a_load_while_the_engine_connects_waits_without_the_setup_prompt() {
+        let (runtime, mut worker, events) =
+            super::authorization_tests::worker("load-while-connecting");
+        let _entered = runtime.enter();
+        super::authorization_tests::verify(&mut worker, ApiSource::Shared, "alice");
+        worker.engine_busy = true;
+        let attempt = worker.engine_attempt;
+        let spec = LoadSpec {
+            uris: vec!["spotify:track:b".into()],
+            play: true,
+            ..LoadSpec::default()
+        };
+
+        let (commands, receiver) = mpsc::unbounded_channel();
+        commands
+            .send(Command::Player(PlayerCommand::Load(spec)))
+            .unwrap();
+        commands.send(Command::Shutdown).unwrap();
+        runtime.block_on(worker.run(receiver));
+
+        assert_eq!(
+            worker.pending_load.as_ref().unwrap().uris,
+            ["spotify:track:b".to_string()]
+        );
+        assert_eq!(worker.engine_attempt, attempt, "no second connection");
+        assert!(worker.engine_busy);
+        assert!(events.try_iter().all(|event| !matches!(
+            event,
+            Event::Error(message) if message == "Local playback isn't set up on this computer yet"
+        )));
+    }
+
+    /// Without a grant, a connection or a network to wait for, a load is
+    /// still answered with the setup prompt.
+    #[test]
+    fn a_load_without_playback_set_up_still_says_so() {
+        let (runtime, mut worker, events) =
+            super::authorization_tests::worker("load-not-configured");
+        let _entered = runtime.enter();
+        super::authorization_tests::verify(&mut worker, ApiSource::Shared, "alice");
+
+        let (commands, receiver) = mpsc::unbounded_channel();
+        commands
+            .send(Command::Player(PlayerCommand::Load(LoadSpec::default())))
+            .unwrap();
+        commands.send(Command::Shutdown).unwrap();
+        runtime.block_on(worker.run(receiver));
+
+        assert!(worker.pending_load.is_none());
+        assert!(events.try_iter().any(|event| matches!(
+            event,
+            Event::Error(message) if message == "Local playback isn't set up on this computer yet"
+        )));
+    }
+
+    /// The transport asked to act while the engine is down also reconnects
+    /// it rather than claiming playback is not set up.
+    #[test]
+    fn transport_commands_while_the_engine_is_down_reconnect_it() {
+        let (runtime, mut worker, events) =
+            super::authorization_tests::worker("toggle-while-reconnecting");
+        let _entered = runtime.enter();
+        super::authorization_tests::verify(&mut worker, ApiSource::Shared, "alice");
+        worker.playback_grant = Some(Credentials::with_password("alice", "grant"));
+        // The drop limiter gave up: a click must still reconnect.
+        worker.reconnects = (0..RECONNECT_LIMIT).map(|_| Instant::now()).collect();
+
+        let (commands, receiver) = mpsc::unbounded_channel();
+        commands.send(Command::Player(PlayerCommand::Toggle)).unwrap();
+        commands.send(Command::Shutdown).unwrap();
+        runtime.block_on(worker.run(receiver));
+
+        assert!(worker.engine_busy, "the click reconnects past the limit");
+        assert!(worker.reconnects.is_empty());
+        assert!(events.try_iter().all(|event| !matches!(
+            event,
+            Event::Error(message) if message == "Local playback isn't set up on this computer yet"
+        )));
     }
 
     #[test]

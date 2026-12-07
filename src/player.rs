@@ -1024,6 +1024,16 @@ impl Engine {
     /// Ends the session but leaves the player playing, for an engine that
     /// is not kept while the song it carries is (#268).
     pub fn close_session(&self) {
+        // The shared state is marked disconnected here, while this engine
+        // still owns it. The session-end task runs only once spirc shuts
+        // down, by which time a replacement engine may have connected and
+        // marked it connected again.
+        {
+            let mut current = self.state.lock().unwrap_or_else(|p| p.into_inner());
+            if session_closed(&mut current) {
+                (self.notify)(EngineEvent::State(current.clone()));
+            }
+        }
         self.closing
             .store(true, std::sync::atomic::Ordering::SeqCst);
         let _ = self.spirc.shutdown();
@@ -1215,6 +1225,15 @@ fn session_ended(state: &mut LocalState, shut_down: bool, load_known: bool) {
         state.loading_uri = None;
         state.position_at = None;
     }
+}
+
+/// A session ended by `close_session`: its player carries the song on
+/// (#268), so the playback state stands, but the interface must hear that
+/// the session is gone. Returns whether the state changed.
+fn session_closed(state: &mut LocalState) -> bool {
+    let was_connected = state.connected;
+    state.connected = false;
+    was_connected
 }
 
 fn command_interrupts_audio(state: &LocalState, command: &PlayerCommand) -> bool {
@@ -2231,6 +2250,31 @@ mod tests {
         session_ended(&mut known, false, true);
         assert_eq!(known.playback, Playback::Loading);
         assert!(known.loading);
+    }
+
+    /// A session ended by `close_session` says it is gone while the song
+    /// its player carries plays on (#268): the interface must not keep
+    /// acting on a connection that no longer exists.
+    #[test]
+    fn a_closed_session_says_so_and_keeps_the_song() {
+        let mut playing = LocalState {
+            connected: true,
+            playback: Playback::Playing,
+            track: Some(LocalTrack {
+                uri: "spotify:track:carried".into(),
+                ..LocalTrack::default()
+            }),
+            position_ms: 61_000,
+            ..LocalState::default()
+        };
+        assert!(session_closed(&mut playing));
+        assert!(!playing.connected);
+        assert_eq!(playing.playback, Playback::Playing);
+        assert_eq!(playing.position_ms, 61_000);
+        assert!(
+            !session_closed(&mut playing),
+            "a second notice of the same end is no news"
+        );
     }
 
     /// #268: the pickup of a song the player carried through the reconnect
