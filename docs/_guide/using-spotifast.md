@@ -304,9 +304,10 @@ the fade to the queued audio. Natural track transitions remain gapless.
 Left and right arrows adjust a focused volume slider by five percentage
 points, or the seek slider by one percent of the song. Screen readers can
 also read and set these sliders' values. `Ctrl+F` (`Cmd+F` on macOS) focuses
-search. Since 0.9.0, `Space` plays or pauses the current song even
-when a song row or control has focus. Text fields keep Space for typing.
-Unmodified letter shortcuts still yield to the focused control.
+search and selects the current query, so typing replaces it. Since 0.9.0,
+`Space` plays or pauses the current song even when a song row or control has
+focus. Text fields keep Space for typing. Unmodified letter shortcuts still
+yield to the focused control.
 
 This is the first part of screen-reader support. Windows testing with NVDA
 remains tracked in [#262](https://github.com/crmne/spotifast/issues/262).
@@ -850,6 +851,10 @@ beside it, or in its own tags, and the cover in its tags; otherwise lyrics come
 from LRCLIB by its artist, title, album and length.
 Synced lyrics follow the playing line automatically. Scroll to pause following,
 choose **Follow** to resume it, or choose a line to jump to that part of the song.
+Scrolling to the end of synced lyrics removes the empty room once the lines
+below the sung line fill the view. Near the end, just enough room remains for
+the sung line to reach its follow position about a fifth of the way down.
+Untimed lyrics stop with only a small margin below the last line.
 
 The expand button in the lyrics panel or at the right of the player bar, or
 **F** when no text field has focus, opens lyrics in full screen. A narrow
