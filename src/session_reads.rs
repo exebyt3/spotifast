@@ -1092,38 +1092,34 @@ fn named(user: &mut User, profile: &serde_json::Value) {
 }
 
 /// The songs of a context Spotify builds for each listener, the DJ among
-/// them: its resolved context holds no songs but names, in
-/// `lexicon_context_url`, the session service that does. `None` for any
+/// them: its resolved context holds no songs but names the session service
+/// that does, in its own `url` or in `lexicon_context_url`. `None` for any
 /// context that lists its own songs.
 pub async fn session_context(session: &Session, uri: &str) -> anyhow::Result<Option<Vec<String>>> {
     let context = session.spclient().get_context(uri).await?;
     if context.pages.iter().any(|page| !page.tracks.is_empty()) {
         return Ok(None);
     }
-    let Some(url) = context.metadata.get("lexicon_context_url") else {
+    let url = context
+        .url
+        .as_deref()
+        .filter(|url| url.starts_with("hm://"))
+        .or_else(|| {
+            context
+                .metadata
+                .get("lexicon_context_url")
+                .map(String::as_str)
+        });
+    let Some(url) = url else {
         return Ok(None);
     };
     // `hm://service/path` is `/service/path` on the spclient.
-    let path = url
-        .strip_prefix("hm:/")
-        .filter(|path| path.starts_with('/'))
-        .ok_or_else(|| anyhow::anyhow!("unexpected session url {url}"))?;
+    let path = session_path(url).ok_or_else(|| anyhow::anyhow!("unexpected session url {url}"))?;
     let bytes = session
         .spclient()
         .request(&http::Method::GET, path, None, None)
         .await?;
-    let uris = if bytes.first() == Some(&b'{') {
-        session_pages(session, &bytes).await?
-    } else {
-        let context = librespot_protocol::context::Context::parse_from_bytes(&bytes)?;
-        context
-            .pages
-            .iter()
-            .flat_map(|page| &page.tracks)
-            .filter_map(|track| track.uri.clone())
-            .filter(|uri| is_song_uri(uri))
-            .collect()
-    };
+    let uris = session_pages(session, &bytes).await?;
     if uris.is_empty() {
         anyhow::bail!("session {path} listed no songs");
     }
@@ -1141,7 +1137,9 @@ const PLAYED_KEPT: usize = 1000;
 
 /// The session's songs not handed out before, in order, from the first
 /// page's answer. When every song read was handed out already, all of them;
-/// a later page that fails leaves the songs gathered so far.
+/// a later page that fails leaves the songs gathered so far. Each page
+/// arrives as protobuf or as JSON shaped like it, and the pages are
+/// followed whichever form they take.
 async fn session_pages(session: &Session, first: &[u8]) -> anyhow::Result<Vec<String>> {
     let path = crate::paths::AppDirs::discover()
         .dirs
@@ -1155,8 +1153,8 @@ async fn session_pages(session: &Session, first: &[u8]) -> anyhow::Result<Vec<St
     let (mut fresh, mut all) = (Vec::new(), Vec::new());
     let mut answer = first.to_vec();
     for number in 0..SESSION_PAGES {
-        let json: serde_json::Value = serde_json::from_slice(&answer)?;
-        for song in songs_in_json(&json) {
+        let (songs, next) = session_answer(&answer)?;
+        for song in songs {
             if !before.contains(&song) && !fresh.contains(&song) {
                 fresh.push(song.clone());
             }
@@ -1165,16 +1163,15 @@ async fn session_pages(session: &Session, first: &[u8]) -> anyhow::Result<Vec<St
         if fresh.len() >= SESSION_SONGS {
             break;
         }
-        let Some(next) = next_session_page(&json) else {
+        let Some(next) = next else {
             break;
         };
         answer = match session
             .spclient()
-            .request(&http::Method::GET, next, None, None)
+            .request(&http::Method::GET, &next, None, None)
             .await
         {
-            Ok(bytes) if bytes.first() == Some(&b'{') => bytes.to_vec(),
-            Ok(_) => break,
+            Ok(bytes) => bytes.to_vec(),
             Err(error) => {
                 log::warn!("session page {} failed: {error}", number + 1);
                 break;
@@ -1199,13 +1196,53 @@ fn session_page_list(answer: &serde_json::Value) -> Vec<&serde_json::Value> {
     }
 }
 
-/// The spclient path of the page after `answer`.
+/// Extracts the spclient path from an `hm://` session URL.
+fn session_path(url: &str) -> Option<&str> {
+    url.strip_prefix("hm:/").filter(|path| path.starts_with('/'))
+}
+
+/// The spclient path of the page after `answer`. Spotify names it in
+/// `next_page_url` or `nextPageUrl`.
 fn next_session_page(answer: &serde_json::Value) -> Option<&str> {
-    session_page_list(answer)
-        .last()?["next_page_url"]
-        .as_str()?
-        .strip_prefix("hm:/")
-        .filter(|path| path.starts_with('/'))
+    let page = *session_page_list(answer).last()?;
+    session_path(
+        page["next_page_url"]
+            .as_str()
+            .or_else(|| page["nextPageUrl"].as_str())?,
+    )
+}
+
+/// The spclient path of the page after a protobuf session answer.
+fn next_context_page(context: &librespot_protocol::context::Context) -> Option<String> {
+    context
+        .pages
+        .last()?
+        .next_page_url
+        .as_deref()
+        .and_then(session_path)
+        .map(str::to_owned)
+}
+
+/// One page of a session's answer: its songs, and the spclient path of the
+/// page after it, `None` when the answer names none. The page arrives as
+/// protobuf or as JSON shaped like the protobuf.
+fn session_answer(bytes: &[u8]) -> anyhow::Result<(Vec<String>, Option<String>)> {
+    if bytes.first() == Some(&b'{') {
+        let json: serde_json::Value = serde_json::from_slice(bytes)?;
+        return Ok((
+            songs_in_json(&json),
+            next_session_page(&json).map(str::to_owned),
+        ));
+    }
+    let context = librespot_protocol::context::Context::parse_from_bytes(bytes)?;
+    let songs = context
+        .pages
+        .iter()
+        .flat_map(|page| &page.tracks)
+        .filter_map(|track| track.uri.clone())
+        .filter(|uri| is_song_uri(uri))
+        .collect();
+    Ok((songs, next_context_page(&context)))
 }
 
 fn is_song_uri(uri: &str) -> bool {
@@ -1222,8 +1259,6 @@ fn songs_in_json(context: &serde_json::Value) -> Vec<String> {
         .map(str::to_owned)
         .collect()
 }
-
-
 
 /// An artist's header: name, portraits, and popularity. The session's
 /// metadata carries no follower count or genres, which the page shows only
@@ -2790,6 +2825,74 @@ mod tests {
             Some("/lexicon-session-provider/next?previousSegmentId=2")
         );
         assert_eq!(next_session_page(&context), None);
+    }
+
+    /// A session page names its successor in either spelling, and a page
+    /// that names none ends the session there.
+    #[test]
+    fn a_session_page_names_its_successor_in_either_spelling() {
+        let snake = serde_json::json!({
+            "next_page_url": "hm://lexicon-session-provider/next?previousSegmentId=2",
+            "tracks": [{"uri": "spotify:track:c"}]
+        });
+        assert_eq!(
+            session_answer(&serde_json::to_vec(&snake).unwrap()).unwrap(),
+            (
+                vec!["spotify:track:c".to_string()],
+                Some("/lexicon-session-provider/next?previousSegmentId=2".to_string())
+            )
+        );
+        let camel = serde_json::json!({
+            "nextPageUrl": "hm://lexicon-session-provider/next?previousSegmentId=3",
+            "tracks": [{"uri": "spotify:track:d"}, {"uri": "spotify:ad:x"}]
+        });
+        assert_eq!(
+            session_answer(&serde_json::to_vec(&camel).unwrap()).unwrap(),
+            (
+                vec!["spotify:track:d".to_string()],
+                Some("/lexicon-session-provider/next?previousSegmentId=3".to_string())
+            )
+        );
+        let last = serde_json::json!({"tracks": [{"uri": "spotify:track:e"}]});
+        let (songs, next) = session_answer(&serde_json::to_vec(&last).unwrap()).unwrap();
+        assert_eq!(songs, ["spotify:track:e".to_string()]);
+        assert_eq!(next, None);
+    }
+
+    /// A session page sent as protobuf also lists its songs and its
+    /// successor, so the pages are followed in that form too.
+    #[test]
+    fn a_protobuf_session_page_lists_its_songs_and_successor() {
+        use librespot_protocol::context::Context;
+        use librespot_protocol::context_page::ContextPage;
+        use librespot_protocol::context_track::ContextTrack;
+        use protobuf::Message as _;
+        let answer = Context {
+            pages: vec![ContextPage {
+                tracks: vec![
+                    ContextTrack {
+                        uri: Some("spotify:track:p".into()),
+                        ..Default::default()
+                    },
+                    ContextTrack {
+                        uri: Some("spotify:ad:x".into()),
+                        ..Default::default()
+                    },
+                ],
+                next_page_url: Some("hm://lexicon-session-provider/next?previousSegmentId=4".into()),
+                ..Default::default()
+            }],
+            ..Default::default()
+        }
+        .write_to_bytes()
+        .unwrap();
+        assert_eq!(
+            session_answer(&answer).unwrap(),
+            (
+                vec!["spotify:track:p".to_string()],
+                Some("/lexicon-session-provider/next?previousSegmentId=4".to_string())
+            )
+        );
     }
 
     #[test]
