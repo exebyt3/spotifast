@@ -6788,8 +6788,7 @@ impl App {
                 })
             });
             if let Some(mut playlists) = playlists {
-                playlists
-                    .retain(|playlist| playlist.uri != crate::made_for_you::UNSUPPORTED_DJ_URI);
+                playlists.retain(|playlist| playlist.uri != crate::made_for_you::DJ_URI);
                 home.made_for_you = Loadable::Loaded(playlists);
                 home.made_for_you_personalized = personalized;
             }
@@ -16620,6 +16619,9 @@ fn local_load(request: &PlayRequest, shuffle: bool) -> LoadSpec {
 /// asks again, as a list's end does.
 fn autoplay_list(load: &LoadSpec) -> Option<Vec<String>> {
     match &load.context_uri {
+        // DJ owns its continuation. An empty list cannot have a last song
+        // to use as a radio seed, even during a transient Connect stop.
+        Some(uri) if uri == crate::dj::URI => Some(Vec::new()),
         None => Some(load.uris.clone()),
         Some(uri) if uri.starts_with("spotify:track:") => Some(vec![uri.clone()]),
         Some(_) => None,

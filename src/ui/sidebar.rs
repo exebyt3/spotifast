@@ -280,11 +280,22 @@ fn finish_entry_interaction(
         if let Some((folder_id, _, _)) = &entry.folder {
             app.actions
                 .push(Action::ToggleLibraryFolder(folder_id.clone()));
+        } else if entry.uri == DJ_URI {
+            // There is no playlist page behind DJ. Selecting the name again
+            // changes the set; the cover and transport still pause/resume.
+            if !response.double_clicked() {
+                app.actions.push(Action::PlayContext {
+                    uri: entry.uri.clone(),
+                    offset_uri: None,
+                    offset_index: None,
+                });
+            }
         } else {
             app.actions.push(Action::Open(entry.page.clone()));
         }
     }
-    if !app.settings.sidebar_grid
+    if entry.uri != DJ_URI
+        && !app.settings.sidebar_grid
         && response.double_clicked()
         && entry.folder.is_none()
         && !cover_took_click
@@ -942,7 +953,7 @@ fn folder_playlists(rootlist: &[crate::player::RootlistEntry], id: &str) -> usiz
 }
 
 /// Spotify's DJ, the same playlist for every account.
-const DJ_URI: &str = "spotify:playlist:37i9dQZF1EYkqdzj48dyYq";
+use crate::dj::URI as DJ_URI;
 
 fn dj_entry(locale: Locale) -> Entry {
     Entry {

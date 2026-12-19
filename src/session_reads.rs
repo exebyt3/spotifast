@@ -1091,8 +1091,7 @@ fn named(user: &mut User, profile: &serde_json::Value) {
     }
 }
 
-/// The songs of a context Spotify builds for each listener, the DJ among
-/// them: its resolved context holds no songs but names the session service
+/// Non-DJ mixes whose resolved context holds no songs but names a service
 /// that does, in its own `url` or in `lexicon_context_url`. `None` for any
 /// context that lists its own songs.
 pub async fn session_context(session: &Session, uri: &str) -> anyhow::Result<Option<Vec<String>>> {

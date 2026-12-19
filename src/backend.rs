@@ -33,6 +33,8 @@ use crate::player::{
 use crate::session_reads;
 use crate::settings::ProxyConfig;
 
+mod dj_playback;
+
 pub type ApiResult<T> = Result<T, ApiError>;
 
 const PREMIUM_NEEDED: &str = "Local playback needs Spotify Premium.";
@@ -824,7 +826,16 @@ pub enum Command {
     },
     Player(PlayerCommand),
     /// A player command whose context has been looked up already.
-    PlayerResolved(PlayerCommand),
+    PlayerResolved(u64, PlayerCommand),
+    DjPage {
+        generation: u64,
+        result: anyhow::Result<Box<crate::dj::Answer>>,
+        history: Option<crate::dj::History>,
+    },
+    DjProgress {
+        generation: u64,
+        update: librespot_connect::StreamProgress,
+    },
     Api(ApiRequest),
     ApiFinished {
         generation: u64,
@@ -2051,6 +2062,8 @@ struct Worker {
     /// What the listener chose to play while the engine was reconnecting,
     /// to load once the next one is up. It outranks the pre-drop resume.
     pending_load: Option<LoadSpec>,
+    load_generation: u64,
+    dj: Option<dj_playback::Playback>,
     /// The player of an engine whose session dropped, still playing what it
     /// had fetched, for the next engine to carry on with (#268).
     kept_player: Option<KeptPlayer>,
@@ -2169,6 +2182,8 @@ impl Worker {
             resume: None,
             resume_verify: None,
             pending_load: None,
+            load_generation: 0,
+            dj: None,
             kept_player: None,
             stall_recoveries: Vec::new(),
             stall_total: Vec::new(),
@@ -2599,14 +2614,30 @@ impl Worker {
                     self.resume_engine();
                 }
                 Command::ApplyProxy { request, config } => self.change_proxy(request, config, None),
+                Command::DjPage {
+                    generation,
+                    result,
+                    history,
+                } => {
+                    if generation == self.load_generation {
+                        self.dj_page(result, history);
+                    }
+                }
+                Command::DjProgress { generation, update } => {
+                    if generation == self.load_generation {
+                        self.dj_progress(update).await;
+                    }
+                }
+                Command::PlayerResolved(generation, _) if generation != self.load_generation => {}
                 Command::Player(PlayerCommand::Load(spec))
                     if self.engine.is_some() && session_context_of(&spec).is_some() =>
                 {
                     self.resume = None;
                     self.load_session_context(spec);
                 }
-                Command::Player(command) | Command::PlayerResolved(command) => {
-                    if matches!(&command, PlayerCommand::Load(_)) {
+                Command::Player(command) | Command::PlayerResolved(_, command) => {
+                    if matches!(&command, PlayerCommand::Load(_) | PlayerCommand::Transfer) {
+                        self.cancel_context_load();
                         self.resume = None;
                     }
                     match &self.engine {
@@ -3726,7 +3757,14 @@ impl Worker {
     }
 
     /// Cancels in-flight account work and drops cached Home data on sign-out.
+    fn cancel_context_load(&mut self) {
+        self.load_generation = self.load_generation.wrapping_add(1);
+        self.dj = None;
+        self.resume_verify = None;
+    }
+
     fn sign_out(&mut self) {
+        self.cancel_context_load();
         self.spotify_restore_started = true;
         self.cancel_search();
         self.signed_in = false;
@@ -4995,14 +5033,18 @@ impl Worker {
         }
     }
 
-    /// Plays a mix Spotify builds per listener, the DJ among them, whose
-    /// context lists no songs for librespot to load: the songs come from the
-    /// session service the context names. A context that does list its
-    /// songs, or a lookup that fails, loads as asked.
+    /// DJ owns an ongoing stream. Other personalized contexts still use
+    /// their ordinary playlist or the finite session fallback.
     fn load_session_context(&mut self, spec: LoadSpec) {
         let (Some(engine), Some(uri)) = (self.engine.clone(), session_context_of(&spec)) else {
             return;
         };
+        if uri == crate::dj::URI {
+            self.start_dj(spec.play);
+            return;
+        }
+        self.cancel_context_load();
+        let generation = self.load_generation;
         let commands = self.commands.clone();
         tokio::spawn(async move {
             let lookup = tokio::time::timeout(
@@ -5031,7 +5073,10 @@ impl Worker {
                     spec
                 }
             };
-            let _ = commands.send(Command::PlayerResolved(PlayerCommand::Load(spec)));
+            let _ = commands.send(Command::PlayerResolved(
+                generation,
+                PlayerCommand::Load(spec),
+            ));
         });
     }
 
@@ -5703,7 +5748,7 @@ fn observe_playlists(api: &ApiGateway, response: &ApiResponse) {
 
 const SHARED_MADE_FOR_YOU_TERMS: [&str; 4] =
     ["Discover Weekly", "Release Radar", "Daily Mix", "daylist"];
-const UNSUPPORTED_DJ_URI: &str = "spotify:playlist:37i9dQZF1EYkqdzj48dyYq";
+use crate::dj::URI as DJ_URI;
 
 /// Search is an approximation, used only when Spotify's personalized Home
 /// section cannot be read.
@@ -5899,9 +5944,7 @@ fn shared_made_for_you_match(playlist: &Playlist, term: &str) -> bool {
             && name.strip_prefix("Daily Mix ").is_some_and(|number| {
                 !number.is_empty() && number.bytes().all(|c| c.is_ascii_digit())
             }));
-    matches_name
-        && playlist.uri != UNSUPPORTED_DJ_URI
-        && playlist.owner.id.as_deref() == Some("spotify")
+    matches_name && playlist.uri != DJ_URI && playlist.owner.id.as_deref() == Some("spotify")
 }
 
 /// Searches through the shared app only when the playback-session read fails.
@@ -11342,7 +11385,7 @@ mod tests {
         playlist.owner.id = None;
         assert!(!shared_made_for_you_match(&playlist, "Daily Mix"));
         playlist.owner.id = Some("spotify".into());
-        playlist.uri = UNSUPPORTED_DJ_URI.into();
+        playlist.uri = DJ_URI.into();
         assert!(!shared_made_for_you_match(&playlist, "Daily Mix"));
     }
 

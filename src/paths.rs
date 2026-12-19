@@ -245,21 +245,25 @@ impl AppDirs {
         self.cache.join("home").join(account_file_name(account_id))
     }
 
-    /// The account snapshots the backend writes as it goes: the playlist
-    /// list, Home and Liked Songs.
-    pub fn account_snapshot_dirs(&self) -> [PathBuf; 3] {
+    pub fn dj_cache_file(&self, account_id: &str) -> PathBuf {
+        self.cache.join("dj").join(account_file_name(account_id))
+    }
+
+    /// The account snapshots the backend writes as it goes.
+    pub fn account_snapshot_dirs(&self) -> [PathBuf; 4] {
         [
             self.cache.join("library"),
             self.cache.join("home"),
             self.cache.join("liked-songs"),
+            self.cache.join("dj"),
         ]
     }
 
     /// Every cache that holds an account's library: the playlist pages and
     /// the snapshots. Signing out removes them all.
-    pub fn account_cache_dirs(&self) -> [PathBuf; 4] {
-        let [library, home, liked] = self.account_snapshot_dirs();
-        [self.playlist_cache_dir(), library, home, liked]
+    pub fn account_cache_dirs(&self) -> [PathBuf; 5] {
+        let [library, home, liked, dj] = self.account_snapshot_dirs();
+        [self.playlist_cache_dir(), library, home, liked, dj]
     }
 
     pub fn ensure(&self) -> std::io::Result<()> {

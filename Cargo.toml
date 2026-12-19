@@ -428,11 +428,11 @@ hyper-proxy2 = { git = "https://github.com/crmne/hyper-proxy2", rev = "efca48113
 # audio key is refused (#1878).
 # Every librespot crate comes from the fork so one copy exists. Drop each
 # patch once upstream merges it.
-# The 0.18.0 librespot tree plus the fork's radio fallback when autoplay fails.
-librespot-audio = { git = "https://github.com/exebyt3/librespot", rev = "4c6092e675c32e6da801cc56041e2a8875daa8d0" }
-librespot-connect = { git = "https://github.com/exebyt3/librespot", rev = "4c6092e675c32e6da801cc56041e2a8875daa8d0" }
-librespot-core = { git = "https://github.com/exebyt3/librespot", rev = "4c6092e675c32e6da801cc56041e2a8875daa8d0" }
-librespot-metadata = { git = "https://github.com/exebyt3/librespot", rev = "4c6092e675c32e6da801cc56041e2a8875daa8d0" }
-librespot-oauth = { git = "https://github.com/exebyt3/librespot", rev = "4c6092e675c32e6da801cc56041e2a8875daa8d0" }
-librespot-playback = { git = "https://github.com/exebyt3/librespot", rev = "4c6092e675c32e6da801cc56041e2a8875daa8d0" }
-librespot-protocol = { git = "https://github.com/exebyt3/librespot", rev = "4c6092e675c32e6da801cc56041e2a8875daa8d0" }
+# The 0.18.0 librespot tree with radio fallback and ordered, client-paged DJ contexts.
+librespot-audio = { git = "https://github.com/exebyt3/librespot", rev = "2c639452628286c2e24e0a43944b0e736673e16a" }
+librespot-connect = { git = "https://github.com/exebyt3/librespot", rev = "2c639452628286c2e24e0a43944b0e736673e16a" }
+librespot-core = { git = "https://github.com/exebyt3/librespot", rev = "2c639452628286c2e24e0a43944b0e736673e16a" }
+librespot-metadata = { git = "https://github.com/exebyt3/librespot", rev = "2c639452628286c2e24e0a43944b0e736673e16a" }
+librespot-oauth = { git = "https://github.com/exebyt3/librespot", rev = "2c639452628286c2e24e0a43944b0e736673e16a" }
+librespot-playback = { git = "https://github.com/exebyt3/librespot", rev = "2c639452628286c2e24e0a43944b0e736673e16a" }
+librespot-protocol = { git = "https://github.com/exebyt3/librespot", rev = "2c639452628286c2e24e0a43944b0e736673e16a" }

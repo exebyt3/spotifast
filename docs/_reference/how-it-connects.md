@@ -254,6 +254,22 @@ it paused. Three such reconnects in ten minutes after which no sound
 played, or six in half an hour in all, stop the recovery; after that, a
 song whose audio does not arrive is skipped as before.
 
+## DJ in this fork
+
+The built-in player reads the DJ context from Spotify's Lexicon session
+provider with `reason=interactive`. Without this reason, Spotify may return
+all previously issued segments instead of a fresh start. It follows the
+server's own continuation URLs and uses the playback session's batched
+track details to recognize the same recording on different releases.
+It buffers a few segments, retaining their order and attribution in Connect.
+An expired session is reopened. No synthetic listens or feedback are sent.
+
+The account's `dj` cache remembers the last 200 started DJ tracks by URI
+and, when available, ISRC. Buffered and jumped-over tracks are not written.
+Sign-out clears the cache. The older `session-played.json` recorded entire
+batches, not listens, so DJ no longer uses it. No DJ cursors, commentary
+or tokens are written to the cache.
+
 ## What the client stores
 
 - Since 0.8.0, shared and personal Web API grants

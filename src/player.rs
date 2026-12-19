@@ -1074,6 +1074,36 @@ impl Engine {
         }
     }
 
+    pub(crate) fn dj_start(
+        &self,
+        sender: librespot_connect::StreamSender,
+        page: librespot_protocol::context_page::ContextPage,
+        play: bool,
+    ) -> Result<()> {
+        self.stop_carrying();
+        self.spirc.activate()?;
+        self.spirc.load(LoadRequest::from_stream(
+            crate::dj::context(page),
+            sender,
+            play,
+        ))?;
+        Ok(())
+    }
+
+    pub(crate) fn dj_append(
+        &self,
+        sender: &librespot_connect::StreamSender,
+        page: librespot_protocol::context_page::ContextPage,
+    ) -> Result<()> {
+        self.spirc.append_stream(sender, page)?;
+        Ok(())
+    }
+
+    pub(crate) fn dj_jump(&self, sender: &librespot_connect::StreamSender) -> Result<()> {
+        self.spirc.jump_stream(sender)?;
+        Ok(())
+    }
+
     pub fn command(&self, command: PlayerCommand) -> Result<()> {
         if matches!(command, PlayerCommand::Load(_) | PlayerCommand::Transfer) {
             // Something else chosen replaces the song a dropped session left.

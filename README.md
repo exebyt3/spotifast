@@ -25,6 +25,10 @@ framework behind a family of native desktop apps. It plays music through
 [Spotify Soloist](https://spotifast.rocks/soloist/) or the built-in
 [librespot](https://github.com/librespot-org/librespot) player, and has no browser engine.
 
+**DJ in this fork:** select DJ in the sidebar with the built-in player.
+Spotify supplies successive personalized sets. Select the DJ name again to
+change direction, or use Next for a single track. Music only, no commentary.
+
 The interface includes complete
 [translations for all supported languages](docs/_reference/translating.md#languages-and-coverage).
 

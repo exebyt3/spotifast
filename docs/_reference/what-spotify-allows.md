@@ -134,6 +134,10 @@ clients. Spotifast uses its session for:
   hidden song and playlist, as Spotify's apps keep it. It is read once per
   playback session and written only when you hide or show a song. Hidden
   songs are greyed out and left out of what plays from that playlist.
+- **Spotify DJ** in this fork uses Spotify's private Lexicon session, not
+  the empty playlist or the Web API. Only Spotify decides the themes and
+  music. Availability and responses vary by account and can change. Voice
+  requests, narration and DJ-specific audio transitions are not implemented.
 - **Radio and autoplay** through Spotify's context resolver: stations seeded
   by a song, playlist, album, or artist. Each resolution is a fresh mix of 50
   songs, so a radio page plays the songs it shows rather than asking again.
@@ -246,9 +250,6 @@ The Web API and librespot do not provide these features:
   generates these for its own clients. Spotifast only has plain shuffle.
   A Blend that a Spotify app already made opens like any playlist, with
   who added each song, but Spotifast cannot start or manage one.
-- **Spotify DJ.** Its special playlist context does not expose playable tracks
-  to librespot, so Spotifast leaves its card out of Made for you. See
-  [librespot issue #1604](https://github.com/librespot-org/librespot/issues/1604).
 - **Lossless through librespot.** librespot does not receive lossless streams.
   The optional [Soloist player](/soloist/) uses Spotify's own implementation.
   Its API does not report the delivered format or expose raw audio for
