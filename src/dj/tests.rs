@@ -53,6 +53,28 @@ fn a_bare_protobuf_continuation_keeps_segment_attribution() {
 }
 
 #[test]
+fn consecutive_sets_from_the_same_artist_stay_in_spotify_order() {
+    let mut show = Programme::default();
+    for (segment, ids) in [(1, [5, 3, 1]), (2, [6, 2, 4])] {
+        let tracks = ids.map(|id| {
+            let mut track = song(id, segment);
+            track
+                .metadata
+                .insert("source.seed_artist_uri".into(), "same".into());
+            track
+        });
+        let page = show
+            .accept(Answer {
+                segments: vec![tracks.to_vec()],
+                ..Default::default()
+            })
+            .unwrap();
+        let order: Vec<_> = page.tracks.iter().map(|t| t.uri().to_string()).collect();
+        assert_eq!(order, ids.map(uri));
+    }
+}
+
+#[test]
 fn buffering_and_jumps_are_not_plays_and_reissues_share_a_recording() {
     let page = json!({"nextPageUrl":format!("hm:/{ROOT}/next"),"tracks":[
         {"uri":uri(1),"metadata":{"decision_id":"server","narration.intro.ssml":"not for Connect"}},
@@ -198,23 +220,27 @@ impl Capture {
         };
         let mut out = Vec::new();
         for (index, rows) in pages.iter().enumerate() {
-            let mut answer = Answer::default();
-            let mut page = ContextPage::new();
-            page.next_page_url = Some(format!("hm:/{ROOT}/{index}"));
-            for &[id, segment, _, seed] in rows {
-                let mut track = song(id, segment);
-                if seed != 0 {
-                    track
-                        .metadata
-                        .insert("source.seed_artist_uri".into(), seed.to_string());
-                }
+            let mut page = json!({
+                "next_page_url":format!("hm:/{ROOT}/session?previousSegmentId={index}&requestId=r"),
+                "tracks":rows.iter().enumerate().map(|(n,&[id,segment,_,seed])| {
+                    let mut metadata=json!({"segment":segment.to_string()});
+                    if n==0 {metadata["dj.jump_target"]=json!("true");}
+                    if seed!=0 {metadata["source.seed_artist_uri"]=json!(seed.to_string());}
+                    json!({"uri":uri(id),"uid":id.to_string(),"metadata":metadata})
+                }).collect::<Vec<_>>()
+            });
+            if index == 0 {
+                page = json!({"pages":[page]});
+            } else {
+                assert!(show.cursor.path().is_some());
+            }
+            let mut answer = decode(page.to_string().as_bytes(), index == 0).unwrap();
+            for &[id, ..] in rows {
                 let code = self.tracks[&id][2];
                 if code != 0 {
                     answer.isrcs.insert(uri(id), code.to_string());
                 }
-                page.tracks.push(track);
             }
-            answer.push(page);
             for track in show.accept(answer).unwrap().tracks {
                 let row = rows.iter().find(|r| uri(r[0]) == track.uri()).unwrap();
                 assert!(show.started(track.uri().to_owned()));
@@ -227,7 +253,8 @@ impl Capture {
                 break;
             }
         }
-        *history = show.history;
+        let saved = serde_json::to_vec(&show.history).unwrap();
+        *history = serde_json::from_slice(&saved).unwrap();
         out
     }
 }

@@ -53,8 +53,9 @@ impl Cursor {
     }
 
     fn advance(&mut self, answer: &Answer, added: bool) -> Result<()> {
-        if let Some(ttl) = answer.ttl {
-            self.expires = Instant::now().checked_add(ttl);
+        if self.path().is_none() {
+            self.visited.clear();
+            self.expires = answer.ttl.and_then(|ttl| Instant::now().checked_add(ttl));
         }
         self.next = answer
             .next
@@ -99,7 +100,6 @@ pub struct Programme {
     pub history: History,
     reserved: HashMap<String, Option<String>>,
     recordings: HashSet<String>,
-    last_seed: Option<String>,
 }
 
 impl Programme {
@@ -135,16 +135,6 @@ impl Programme {
         isrcs: &HashMap<String, String>,
         page: &mut ContextPage,
     ) {
-        let seed = segment
-            .first()
-            .and_then(|t| t.metadata.get("source.seed_artist_uri"))
-            .filter(|s| !s.is_empty())
-            .cloned();
-        // Request the next server set instead of stretching one artist's
-        // station over adjacent sets. Don't starve if that's all we get.
-        if seed.is_some() && seed == self.last_seed && self.cursor.stalled == 0 {
-            return;
-        }
         let mut first = true;
         for mut track in segment {
             let uri = track.uri();
@@ -170,9 +160,6 @@ impl Programme {
                 first = false;
             }
             page.tracks.push(track);
-        }
-        if !first {
-            self.last_seed = seed;
         }
     }
 }
@@ -316,6 +303,12 @@ fn decode(bytes: &[u8], root: bool) -> Result<Answer> {
         }
     } else if root {
         let context = Context::parse_from_bytes(bytes)?;
+        if let (Some(now), Some(expires)) = (
+            context.metadata.get("lexicon_current_time"),
+            context.metadata.get("lexicon_expiration_time"),
+        ) {
+            answer.ttl = lifetime(now, expires);
+        }
         for page in context.pages {
             answer.push(page);
         }
@@ -342,6 +335,7 @@ pub fn context(page: ContextPage) -> Context {
         url: Some(format!("hm:/{}", context_path())),
         metadata: [
             ("lexicon_set_type".into(), "your_dj".into()),
+            ("agentic_product_type".into(), "dj".into()),
             ("context_description".into(), "DJ".into()),
             ("autoplay_candidate".into(), "false".into()),
             ("end_of_context_action".into(), "stop".into()),

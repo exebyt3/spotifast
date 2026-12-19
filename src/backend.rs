@@ -4549,6 +4549,7 @@ impl Worker {
                         self.emit(Event::Error(format!("Playback error: {error}")));
                     }
                 }
+                self.resume_dj_start();
                 self.start_album_type_lookup();
                 self.start_audiobook_lookup();
                 self.start_playlist_header_lookup();

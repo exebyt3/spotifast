@@ -64,6 +64,14 @@ impl Worker {
         self.read_dj_page();
     }
 
+    /// If registration was lost before the first page there is no Connect
+    /// snapshot to resume. In-flight continuations resume on stream progress.
+    pub(super) fn resume_dj_start(&mut self) {
+        if self.dj.as_ref().is_some_and(|show| show.stream.is_none()) {
+            self.read_dj_page();
+        }
+    }
+
     fn read_dj_page(&mut self) {
         let (Some(show), Some(engine)) = (&mut self.dj, &self.engine) else {
             return;
@@ -204,7 +212,7 @@ impl Worker {
         if show.jump && show.can_jump {
             show.jump = false;
             self.start_dj(true);
-        } else if update.remaining <= dj::LOW_WATER || show.jump {
+        } else if update.remaining <= dj::LOW_WATER {
             self.read_dj_page();
         }
     }
