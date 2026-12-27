@@ -1369,21 +1369,6 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.library.filter = "No matching playlist".into();
             }
             "queue" => app.show_queue_panel = true,
-            "dj" | "dj-chat" => {
-                app.dj_chat.open = true;
-                app.show_queue_panel = false;
-                if surface == "dj-chat" {
-                    let prompts = if app.locale == crate::i18n::Locale::Russian {
-                        ["Что-нибудь для работы без слов", "А теперь поспокойнее"]
-                    } else {
-                        ["Some music for work without vocals", "Something calmer"]
-                    };
-                    for (text, index) in prompts.into_iter().zip([7, 1]) {
-                        app.dj_chat.ask(text.to_owned(), app.locale);
-                        app.dj_chat.answer(Ok(vec![playlist(index)]));
-                    }
-                }
-            }
             "friends" => {
                 app.show_friends_panel = true;
                 app.friends = Loadable::Loaded(demo_friends());
@@ -2113,9 +2098,6 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             _ => {}
         }
     }
-    if app.show_queue_panel || app.show_lyrics_panel || app.show_friends_panel {
-        app.dj_chat.open = false;
-    }
     // Fixtures assign panel flags directly, bypassing the toggles' mutual
     // exclusion: the queue wins, so staged states never show both panels.
     if app.show_queue_panel {
@@ -2444,38 +2426,22 @@ mod tests {
     }
 
     #[test]
-    fn dj_button_focuses_the_chat_and_enter_sends_a_request() {
+    fn dj_button_plays_spotifys_dj_context_and_offers_to_change_sets() {
         use egui::accesskit::{Action, Role};
-        let (ctx, mut app) = accessible_app("dj-request");
-        app.show_queue_panel = true;
+        let (ctx, mut app) = accessible_app("dj-button");
+        let query = app.search.committed.clone();
         frame(&ctx, &mut app);
         let tree = accessible_frame(&ctx, &mut app, vec![]);
-        let button = accessible_node(&tree, "DJ requests", Role::Button);
+        let button = accessible_node(&tree, "Play Spotify DJ", Role::Button);
         accessible_frame(
             &ctx,
             &mut app,
             vec![accessible_action(button, Action::Click, None)],
         );
-        frame(&ctx, &mut app);
-        frame(&ctx, &mut app);
-        assert!(app.dj_chat.open && !app.show_queue_panel);
-        let prompt = "Бодрый рок для тренировки";
-        frame_events(&ctx, &mut app, vec![egui::Event::Text(prompt.to_owned())]);
-        assert_eq!(app.dj_chat.draft, prompt);
-        frame_events(
-            &ctx,
-            &mut app,
-            vec![keyboard(egui::Key::Enter, egui::Modifiers::NONE)],
-        );
-        assert_eq!(app.dj_chat.turns.len(), 1);
-        assert_eq!(app.dj_chat.turns[0].prompt, prompt);
-        assert!(app.dj_chat.draft.is_empty());
-        frame_events(
-            &ctx,
-            &mut app,
-            vec![keyboard(egui::Key::Escape, egui::Modifiers::NONE)],
-        );
-        assert!(!app.dj_chat.open);
+        assert_eq!(app.playing_context_uri().as_deref(), Some(crate::dj::URI));
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let _ = accessible_node(&tree, "Change DJ set", Role::Button);
+        assert_eq!(app.search.committed, query);
         app.backend.shutdown();
     }
 

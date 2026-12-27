@@ -2,9 +2,6 @@
 //! resolution starts a programme; plain resolution replays its accumulated
 //! pages. Only the server chooses the music and the order within a segment.
 
-pub(crate) mod chat;
-mod mood;
-
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::{Duration, Instant};
 

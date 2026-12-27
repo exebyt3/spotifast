@@ -340,10 +340,6 @@ pub enum ApiRequest {
         query: String,
         serial: u64,
     },
-    DjMix {
-        query: String,
-        serial: u64,
-    },
     SearchPlaylists {
         query: String,
         serial: u64,
@@ -612,10 +608,6 @@ pub enum ApiResponse {
         query: String,
         serial: u64,
         result: ApiResult<SearchResults>,
-    },
-    DjMix {
-        serial: u64,
-        result: ApiResult<Vec<Playlist>>,
     },
     SearchPlaylists {
         query: String,
@@ -5639,9 +5631,9 @@ fn operation_for(api: &ApiGateway, request: &ApiRequest) -> Operation {
         }
         ApiRequest::MyPlaylists { .. } => Operation::PlaylistLibrary,
         ApiRequest::CreatePlaylist { .. } => Operation::PlaylistCreation,
-        ApiRequest::MadeForYou { .. }
-        | ApiRequest::DjMix { .. }
-        | ApiRequest::SearchPlaylists { .. } => Operation::PlaylistSearch,
+        ApiRequest::MadeForYou { .. } | ApiRequest::SearchPlaylists { .. } => {
+            Operation::PlaylistSearch
+        }
         ApiRequest::NewReleases { .. } => Operation::UserData,
         ApiRequest::NewReleaseTracks { .. } => Operation::Catalog,
         ApiRequest::HiddenSongs { .. } | ApiRequest::SetHiddenInPlaylist { .. } => {
@@ -5717,9 +5709,6 @@ fn observe_playlists(api: &ApiGateway, response: &ApiResponse) {
                 api.observe_playlists(&playlists.items);
             }
         }
-        ApiResponse::DjMix {
-            result: Ok(lists), ..
-        } => api.observe_playlists(lists),
         ApiResponse::SearchPlaylists {
             result: Ok(page), ..
         } => api.observe_playlists(&page.items),
@@ -6436,11 +6425,6 @@ async fn handle(
             offset,
             serial,
         },
-        ApiRequest::DjMix { query, serial } => ApiResponse::DjMix {
-            serial,
-            result: routed!(search(&query, &["playlist"]))
-                .map(|results| results.playlists.unwrap_or_default().items),
-        },
         ApiRequest::SearchPlaylists { query, serial } => ApiResponse::SearchPlaylists {
             result: routed!(search(&query, &["playlist"]))
                 .map(|results| results.playlists.unwrap_or_default()),
@@ -7077,7 +7061,6 @@ fn session_read(request: &ApiRequest) -> Option<SessionRead<'_>> {
         },
         ApiRequest::Search { query, .. }
         | ApiRequest::SearchCatalogue { query, .. }
-        | ApiRequest::DjMix { query, .. }
         | ApiRequest::SearchPlaylists { query, .. } => SessionRead::Search { query },
         ApiRequest::SavedTracks { offset, .. } => SessionRead::SavedTracks { offset: *offset },
         // The library answers for songs, albums, shows and episodes; a
@@ -7275,10 +7258,6 @@ fn session_response(
                 }),
             }
         }
-        (ApiRequest::DjMix { serial, .. }, SessionAnswer::Results(result)) => ApiResponse::DjMix {
-            serial: *serial,
-            result: result.map(|results| results.playlists.unwrap_or_default().items),
-        },
         (ApiRequest::SearchPlaylists { query, serial }, SessionAnswer::Results(result)) => {
             ApiResponse::SearchPlaylists {
                 query: query.clone(),
@@ -10429,16 +10408,6 @@ mod authorization_tests {
                     }
                 ),
                 Operation::CatalogSearch
-            );
-            assert_eq!(
-                operation_for(
-                    &worker.api,
-                    &ApiRequest::DjMix {
-                        query: "q".into(),
-                        serial: 1
-                    }
-                ),
-                Operation::PlaylistSearch
             );
             assert_eq!(
                 operation_for(

@@ -256,14 +256,6 @@ song whose audio does not arrive is skipped as before.
 
 ## DJ in this fork
 
-The player bar's text requests use the same Spotify playlist search route
-as Search. Spotifast interprets common English and Russian requests locally;
-only the resulting search terms (which can include unrecognized words)
-go to Spotify. No chatbot service or extra grant is involved. The last 16
-exchanges live in memory until cleared, signed out or the app quits. They
-are not added to search history. Starting a match uses ordinary playlist
-playback, not a command to change Spotify's DJ session.
-
 The built-in player reads the DJ context from Spotify's Lexicon session
 provider with `reason=interactive`. Without this reason, Spotify may return
 all previously issued segments instead of a fresh start. It follows the

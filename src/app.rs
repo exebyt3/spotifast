@@ -752,7 +752,6 @@ pub struct App {
     /// Friend activity takes the right panel's place, so at most one of the
     /// Queue, Lyrics and Friend activity is open.
     pub show_friends_panel: bool,
-    pub(crate) dj_chat: crate::dj::chat::Chat,
     /// What friends last played. A refresh keeps the last answer on screen.
     pub friends: Loadable<Vec<crate::session_reads::FriendActivity>>,
     friends_in_flight: bool,
@@ -1521,7 +1520,6 @@ impl App {
             show_queue_panel: session.queue_open.unwrap_or(false),
             show_lyrics_panel: false,
             show_friends_panel: false,
-            dj_chat: Default::default(),
             friends: Loadable::NotLoaded,
             friends_in_flight: false,
             friends_fetched_at: None,
@@ -4007,8 +4005,6 @@ impl App {
 
     /// Clears account data while preserving request serials that reject late answers.
     fn reset_data(&mut self) {
-        self.supersede_play_search();
-        self.dj_chat = Default::default();
         // A held Liked Songs play belongs to the signed-out account.
         self.liked_play_wait = None;
         self.pending_remote_volume = None;
@@ -10077,13 +10073,6 @@ impl App {
                     self.search.playlists_pending = split;
                 }
             }
-            ApiResponse::DjMix { serial, result } => {
-                if serial == self.play_search_serial
-                    && let Some(uri) = self.dj_chat.answer(result)
-                {
-                    self.actions.push(Action::PlaySearchMatch { uri, serial });
-                }
-            }
             ApiResponse::PlaySearch {
                 query,
                 serial,
@@ -11279,7 +11268,6 @@ impl App {
     /// A playback choice made now: a play-search still in flight must not
     /// undo it when it answers.
     fn supersede_play_search(&mut self) {
-        self.dj_chat.cancel();
         self.play_search_serial = self.play_search_serial.wrapping_add(1);
     }
 
@@ -13352,7 +13340,6 @@ impl App {
                 | Action::SignOut
                 | Action::ToggleWinampWindow
                 | Action::ToggleFriendsPanel
-                | Action::ToggleDjPanel
         ) {
             // ToggleQueuePanel is deliberately absent: in lyrics fullscreen
             // it flips the queue column instead of leaving the view.
@@ -13450,21 +13437,12 @@ impl App {
             // Taking the serial here, not when the command arrives, keeps
             // a play queued before it from superseding it.
             Action::PlaySearch { kind, query } => {
-                self.supersede_play_search();
+                self.play_search_serial = self.play_search_serial.wrapping_add(1);
                 self.backend.api(ApiRequest::PlaySearch {
                     kind,
                     query,
                     serial: self.play_search_serial,
                 });
-            }
-            Action::AskDj(prompt) => {
-                self.supersede_play_search();
-                if let Some(query) = self.dj_chat.ask(prompt, self.locale) {
-                    self.backend.api(ApiRequest::DjMix {
-                        query,
-                        serial: self.play_search_serial,
-                    });
-                }
             }
             Action::PlaySearchMatch { uri, serial } => {
                 if serial == self.play_search_serial {
@@ -14236,8 +14214,6 @@ impl App {
             }
             Action::SignOut => {
                 self.backend.send(Command::SignOut);
-                self.supersede_play_search();
-                self.dj_chat = Default::default();
                 self.show_friends_panel = false;
                 self.history = vec![Page::Home];
                 self.history_index = 0;
@@ -14251,7 +14227,6 @@ impl App {
                 if self.show_queue_panel {
                     self.show_lyrics_panel = false;
                     self.show_friends_panel = false;
-                    self.dj_chat.open = false;
                     self.refresh_queue(true);
                 }
             }
@@ -14261,31 +14236,13 @@ impl App {
                 if self.show_lyrics_panel {
                     self.show_queue_panel = false;
                     self.show_friends_panel = false;
-                    self.dj_chat.open = false;
                     self.lyrics_following = true;
                     self.request_lyrics();
                 }
             }
-            Action::ToggleDjPanel => {
-                let hidden = self.immersive() || self.lyrics_fullscreen.is_some();
-                self.leave_lyrics_fullscreen(ctx);
-                self.dj_chat.open = hidden || !self.dj_chat.open;
-                self.dj_chat.focus = self.dj_chat.open;
-                if self.dj_chat.open {
-                    self.show_queue_panel = false;
-                    self.show_lyrics_panel = false;
-                    self.show_friends_panel = false;
-                }
-            }
-            Action::ClearDjChat => {
-                self.dj_chat = Default::default();
-                self.dj_chat.open = true;
-                self.dj_chat.focus = true;
-            }
             Action::ToggleFriendsPanel => {
                 self.show_friends_panel = !self.show_friends_panel;
                 if self.show_friends_panel {
-                    self.dj_chat.open = false;
                     self.show_queue_panel = false;
                     self.show_lyrics_panel = false;
                     self.refresh_friends();
@@ -14317,7 +14274,6 @@ impl App {
                         self.show_lyrics_panel = true;
                     }
                     self.show_friends_panel = false;
-                    self.dj_chat.open = false;
                     self.lyrics_following = true;
                     self.lyrics_line_shown = None;
                     self.request_lyrics();
@@ -17224,40 +17180,6 @@ mod tests {
             egui::ViewportCommand::MinInnerSize(size)
                 if size.x == crate::window::MAIN_MIN_SIZE[0]
         )));
-    }
-
-    #[test]
-    fn narrow_dj_restores_the_library_without_changing_its_preferences() {
-        let ctx = egui::Context::default();
-        let mut app = test_app("dj-narrow");
-        app.attach(&ctx);
-        crate::demo::populate(&mut app);
-        app.settings.sidebar_visible = true;
-        let width = app.settings.sidebar_width;
-        app.apply(Action::ToggleDjPanel, &ctx);
-        let draw = |app: &mut App| {
-            let input = egui::RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(
-                    egui::Pos2::ZERO,
-                    egui::vec2(860.0, 600.0),
-                )),
-                ..Default::default()
-            };
-            let mut output = ctx.run_ui(input, |ui| app.frame_ui(ui));
-            output.textures_delta.clear();
-        };
-        draw(&mut app);
-        let panel =
-            |id| egui::containers::panel::PanelState::load(&ctx, crate::ui::root_panel_id(id));
-        assert!(panel("sidebar").is_none());
-        let dj = panel("dj-panel").unwrap().size().x;
-        assert!(dj + crate::ui::topbar::least_width(&ctx) <= 860.5);
-        app.apply(Action::ToggleDjPanel, &ctx);
-        draw(&mut app);
-        assert!(panel("sidebar").is_some());
-        assert!(app.settings.sidebar_visible);
-        assert_eq!(width, app.settings.sidebar_width);
-        app.backend.shutdown();
     }
 
     /// Full-screen lyrics show no sidebar or side panel, so the window stops
@@ -26288,7 +26210,7 @@ mod tests {
             };
             let repeat = button("Repeat").expect("Repeat");
             let lyrics = button("Lyrics").expect("Lyrics");
-            let dj = button("DJ requests").expect("DJ requests");
+            let dj = button("Play Spotify DJ").expect("DJ");
             assert!(
                 dj.x1 <= lyrics.x0 && dj.x0 - repeat.x1 >= 10.0,
                 "DJ fits at {width}"
@@ -38316,64 +38238,6 @@ mod tests {
             app.actions
         );
         assert!(queue.lock().expect("the queue").is_empty());
-    }
-
-    #[test]
-    fn dj_requests_play_the_latest_playlist_and_never_undo_a_manual_choice() {
-        let ctx = egui::Context::default();
-        let mut app = headless_app();
-        app.apply(Action::SetLyricsFullscreen(true), &ctx);
-        app.apply(Action::ToggleDjPanel, &ctx);
-        assert!(app.dj_chat.open && !app.show_lyrics_panel && app.lyrics_fullscreen.is_none());
-        let send = |app: &mut App, prompt: &str| {
-            app.apply(Action::AskDj(prompt.to_owned()), &ctx);
-            app.play_search_serial
-        };
-        let answer = |app: &mut App, serial, id: &str| {
-            app.handle_api(ApiResponse::DjMix {
-                serial,
-                result: Ok(vec![Playlist {
-                    name: id.to_owned(),
-                    id: id.to_owned(),
-                    uri: format!("spotify:playlist:{id}"),
-                    ..Default::default()
-                }]),
-            });
-            app.apply_actions(&ctx);
-        };
-        app.search.committed = "leave this alone".into();
-        let first = send(&mut app, "chill");
-        let second = send(&mut app, "more energy");
-        answer(&mut app, second, "dance");
-        answer(&mut app, first, "chill");
-        assert_eq!(
-            app.assumed_context.as_ref().unwrap().uri,
-            "spotify:playlist:dance"
-        );
-        assert_eq!(app.search.committed, "leave this alone");
-        let third = send(&mut app, "jazz");
-        app.apply(
-            Action::PlayContext {
-                uri: "spotify:album:chosen".into(),
-                offset_uri: None,
-                offset_index: None,
-            },
-            &ctx,
-        );
-        answer(&mut app, third, "jazz");
-        assert_eq!(
-            app.assumed_context.as_ref().unwrap().uri,
-            "spotify:album:chosen"
-        );
-        let fourth = send(&mut app, "rock");
-        app.apply(Action::ClearDjChat, &ctx);
-        answer(&mut app, fourth, "rock");
-        assert!(app.dj_chat.turns.is_empty());
-        assert_eq!(
-            app.assumed_context.as_ref().unwrap().uri,
-            "spotify:album:chosen"
-        );
-        app.backend.shutdown();
     }
 
     /// A play-search that finishes late never replaces a newer search or

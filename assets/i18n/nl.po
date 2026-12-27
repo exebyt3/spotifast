@@ -4867,70 +4867,10 @@ msgstr "Verliesvrij"
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "Songtekstbeweging verminderen"
 
-#: src/ui/dj.rs:44
-msgid "DJ requests"
-msgstr "Verzoeken aan DJ"
+#: src/ui/dj.rs:38
+msgid "Change DJ set"
+msgstr "DJ-set wisselen"
 
-#: src/ui/dj.rs:151
-msgid "Clear DJ chat"
-msgstr "Chat met DJ wissen"
-
-#: src/ui/dj.rs:165
-msgid "What are you in the mood for?"
-msgstr "Waar heb je zin in?"
-
-#: src/ui/dj.rs:184
-msgid "Let DJ pick"
-msgstr "Laat DJ kiezen"
-
-#: src/ui/dj.rs:185
-msgid "Focus without vocals"
-msgstr "Focus zonder zang"
-
-#: src/ui/dj.rs:186
-msgid "Upbeat indie rock"
-msgstr "Vrolijke indierock"
-
-#: src/ui/dj.rs:187
-msgid "Night drive"
-msgstr "Nachtelijke autorit"
-
-#: src/ui/dj.rs:243
-msgid "Finding a playlist…"
-msgstr "Ik zoek een playlist…"
-
-#: src/ui/dj.rs:244
-msgid "Try a mood, genre or artist."
-msgstr "Probeer een stemming, genre of artiest."
-
-#: src/ui/dj.rs:245
-msgid "No matching playlists. Try a shorter request."
-msgstr "Geen passende playlists gevonden. Probeer een korter verzoek."
-
-#: src/ui/dj.rs:246
-msgid "I couldn't reach Spotify. Try again."
-msgstr "Ik kon Spotify niet bereiken. Probeer het opnieuw."
-
-#: src/ui/dj.rs:247
-msgid "Request cancelled."
-msgstr "Verzoek geannuleerd."
-
-#: src/ui/dj.rs:248
-msgid "Here's my pick"
-msgstr "Mijn keuze"
-
-#: src/ui/dj.rs:273
-msgid "Calmer"
-msgstr "Rustiger"
-
-#: src/ui/dj.rs:274
-msgid "More energy"
-msgstr "Meer energie"
-
-#: src/ui/dj.rs:381
-msgid "Ask for some music"
-msgstr "Vraag muziek aan"
-
-#: src/ui/dj.rs:430
-msgid "Send request"
-msgstr "Verzoek versturen"
+#: src/ui/dj.rs:40
+msgid "Play Spotify DJ"
+msgstr "Spotify DJ afspelen"

@@ -4884,70 +4884,10 @@ msgstr "Без потерь"
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "Уменьшить анимацию текста"
 
-#: src/ui/dj.rs:44
-msgid "DJ requests"
-msgstr "Запросы к DJ"
+#: src/ui/dj.rs:38
+msgid "Change DJ set"
+msgstr "Сменить подборку DJ"
 
-#: src/ui/dj.rs:151
-msgid "Clear DJ chat"
-msgstr "Очистить чат с DJ"
-
-#: src/ui/dj.rs:165
-msgid "What are you in the mood for?"
-msgstr "Что включить?"
-
-#: src/ui/dj.rs:184
-msgid "Let DJ pick"
-msgstr "Пусть DJ выберет"
-
-#: src/ui/dj.rs:185
-msgid "Focus without vocals"
-msgstr "Для работы без слов"
-
-#: src/ui/dj.rs:186
-msgid "Upbeat indie rock"
-msgstr "Бодрый инди-рок"
-
-#: src/ui/dj.rs:187
-msgid "Night drive"
-msgstr "Ночная поездка"
-
-#: src/ui/dj.rs:243
-msgid "Finding a playlist…"
-msgstr "Ищу плейлист…"
-
-#: src/ui/dj.rs:244
-msgid "Try a mood, genre or artist."
-msgstr "Попробуй указать настроение, жанр или исполнителя."
-
-#: src/ui/dj.rs:245
-msgid "No matching playlists. Try a shorter request."
-msgstr "Подходящих плейлистов не нашлось. Попробуй написать покороче."
-
-#: src/ui/dj.rs:246
-msgid "I couldn't reach Spotify. Try again."
-msgstr "Не удалось подключиться к Spotify. Попробуй ещё раз."
-
-#: src/ui/dj.rs:247
-msgid "Request cancelled."
-msgstr "Запрос отменён."
-
-#: src/ui/dj.rs:248
-msgid "Here's my pick"
-msgstr "Мой выбор"
-
-#: src/ui/dj.rs:273
-msgid "Calmer"
-msgstr "Спокойнее"
-
-#: src/ui/dj.rs:274
-msgid "More energy"
-msgstr "Больше энергии"
-
-#: src/ui/dj.rs:381
-msgid "Ask for some music"
-msgstr "Закажи музыку"
-
-#: src/ui/dj.rs:430
-msgid "Send request"
-msgstr "Отправить запрос"
+#: src/ui/dj.rs:40
+msgid "Play Spotify DJ"
+msgstr "Включить Spotify DJ"

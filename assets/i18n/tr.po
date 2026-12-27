@@ -4843,70 +4843,10 @@ msgstr "Kayıpsız"
 #~ msgstr ""
 #~ "Spotify uygulamaların sıradan tek bir şarkıyı kaldırmasına izin vermiyor."
 
-#: src/ui/dj.rs:44
-msgid "DJ requests"
-msgstr "DJ istekleri"
+#: src/ui/dj.rs:38
+msgid "Change DJ set"
+msgstr "DJ setini değiştir"
 
-#: src/ui/dj.rs:151
-msgid "Clear DJ chat"
-msgstr "DJ sohbetini temizle"
-
-#: src/ui/dj.rs:165
-msgid "What are you in the mood for?"
-msgstr "Ne dinlemek istersin?"
-
-#: src/ui/dj.rs:184
-msgid "Let DJ pick"
-msgstr "DJ seçsin"
-
-#: src/ui/dj.rs:185
-msgid "Focus without vocals"
-msgstr "Odaklanmak için sözsüz müzik"
-
-#: src/ui/dj.rs:186
-msgid "Upbeat indie rock"
-msgstr "Hareketli indie rock"
-
-#: src/ui/dj.rs:187
-msgid "Night drive"
-msgstr "Gece sürüşü"
-
-#: src/ui/dj.rs:243
-msgid "Finding a playlist…"
-msgstr "Çalma listesi arıyorum…"
-
-#: src/ui/dj.rs:244
-msgid "Try a mood, genre or artist."
-msgstr "Bir ruh hâli, tür veya sanatçı belirtmeyi dene."
-
-#: src/ui/dj.rs:245
-msgid "No matching playlists. Try a shorter request."
-msgstr "Eşleşen çalma listesi yok. Daha kısa bir istek yazmayı dene."
-
-#: src/ui/dj.rs:246
-msgid "I couldn't reach Spotify. Try again."
-msgstr "Spotify’a bağlanamadım. Tekrar dene."
-
-#: src/ui/dj.rs:247
-msgid "Request cancelled."
-msgstr "İstek iptal edildi."
-
-#: src/ui/dj.rs:248
-msgid "Here's my pick"
-msgstr "Benim seçimim"
-
-#: src/ui/dj.rs:273
-msgid "Calmer"
-msgstr "Daha sakin"
-
-#: src/ui/dj.rs:274
-msgid "More energy"
-msgstr "Daha enerjik"
-
-#: src/ui/dj.rs:381
-msgid "Ask for some music"
-msgstr "Müzik iste"
-
-#: src/ui/dj.rs:430
-msgid "Send request"
-msgstr "İsteği gönder"
+#: src/ui/dj.rs:40
+msgid "Play Spotify DJ"
+msgstr "Spotify DJ’i çal"

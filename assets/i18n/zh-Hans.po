@@ -4650,70 +4650,10 @@ msgstr "无损"
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "减少歌词动画"
 
-#: src/ui/dj.rs:44
-msgid "DJ requests"
-msgstr "向 DJ 点歌"
+#: src/ui/dj.rs:38
+msgid "Change DJ set"
+msgstr "切换 DJ 曲目组"
 
-#: src/ui/dj.rs:151
-msgid "Clear DJ chat"
-msgstr "清空与 DJ 的聊天记录"
-
-#: src/ui/dj.rs:165
-msgid "What are you in the mood for?"
-msgstr "现在想听什么？"
-
-#: src/ui/dj.rs:184
-msgid "Let DJ pick"
-msgstr "让 DJ 来选"
-
-#: src/ui/dj.rs:185
-msgid "Focus without vocals"
-msgstr "专注纯音乐"
-
-#: src/ui/dj.rs:186
-msgid "Upbeat indie rock"
-msgstr "轻快独立摇滚"
-
-#: src/ui/dj.rs:187
-msgid "Night drive"
-msgstr "夜间驾驶"
-
-#: src/ui/dj.rs:243
-msgid "Finding a playlist…"
-msgstr "正在查找歌单…"
-
-#: src/ui/dj.rs:244
-msgid "Try a mood, genre or artist."
-msgstr "试试描述心情、曲风或艺人。"
-
-#: src/ui/dj.rs:245
-msgid "No matching playlists. Try a shorter request."
-msgstr "没有匹配的歌单。请试试更简短的请求。"
-
-#: src/ui/dj.rs:246
-msgid "I couldn't reach Spotify. Try again."
-msgstr "无法连接到 Spotify。请重试。"
-
-#: src/ui/dj.rs:247
-msgid "Request cancelled."
-msgstr "已取消请求。"
-
-#: src/ui/dj.rs:248
-msgid "Here's my pick"
-msgstr "我的推荐"
-
-#: src/ui/dj.rs:273
-msgid "Calmer"
-msgstr "更舒缓"
-
-#: src/ui/dj.rs:274
-msgid "More energy"
-msgstr "更有活力"
-
-#: src/ui/dj.rs:381
-msgid "Ask for some music"
-msgstr "说说你想听的音乐"
-
-#: src/ui/dj.rs:430
-msgid "Send request"
-msgstr "发送请求"
+#: src/ui/dj.rs:40
+msgid "Play Spotify DJ"
+msgstr "播放 Spotify DJ"
