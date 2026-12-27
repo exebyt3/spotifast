@@ -17235,21 +17235,25 @@ mod tests {
         app.settings.sidebar_visible = true;
         let width = app.settings.sidebar_width;
         app.apply(Action::ToggleDjPanel, &ctx);
-        let input = || egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(
-                egui::Pos2::ZERO,
-                egui::vec2(860.0, 600.0),
-            )),
-            ..Default::default()
+        let draw = |app: &mut App| {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(860.0, 600.0),
+                )),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| app.frame_ui(ui));
+            output.textures_delta.clear();
         };
-        let _ = ctx.run_ui(input(), |ui| app.frame_ui(ui));
+        draw(&mut app);
         let panel =
             |id| egui::containers::panel::PanelState::load(&ctx, crate::ui::root_panel_id(id));
         assert!(panel("sidebar").is_none());
         let dj = panel("dj-panel").unwrap().size().x;
         assert!(dj + crate::ui::topbar::least_width(&ctx) <= 860.5);
         app.apply(Action::ToggleDjPanel, &ctx);
-        let _ = ctx.run_ui(input(), |ui| app.frame_ui(ui));
+        draw(&mut app);
         assert!(panel("sidebar").is_some());
         assert!(app.settings.sidebar_visible);
         assert_eq!(width, app.settings.sidebar_width);
