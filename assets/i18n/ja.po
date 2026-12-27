@@ -328,7 +328,7 @@ msgid "Recent"
 msgstr "履歴"
 
 #: src/ui/queue.rs:92 src/ui/queue.rs:241 src/ui/lyrics.rs:122
-#: src/ui/friends.rs:65 src/ui/mod.rs:684 src/window.rs:35
+#: src/ui/friends.rs:65 src/ui/mod.rs:684 src/window.rs:35 src/ui/dj.rs:155
 msgid "Close"
 msgstr "閉じる"
 
@@ -421,7 +421,7 @@ msgstr "歌詞を取得できませんでした：{error}"
 #: src/ui/lyrics.rs:221 src/ui/lyrics.rs:536 src/ui/lyrics.rs:918
 #: src/ui/settings.rs:432 src/ui/settings.rs:731 src/ui/soloist.rs:481
 #: src/ui/soloist.rs:709 src/ui/soloist.rs:719 src/ui/soloist.rs:763
-#: src/ui/soloist.rs:771 src/ui/soloist.rs:986
+#: src/ui/soloist.rs:771 src/ui/soloist.rs:986 src/ui/dj.rs:339
 msgid "Try again"
 msgstr "もう一度試す"
 
@@ -4836,10 +4836,62 @@ msgstr "ロスレス"
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "歌詞の動きを減らす"
 
-#: src/ui/dj.rs:38
-msgid "Change DJ set"
-msgstr "DJの選曲を変更"
+#: src/ui/dj.rs:46
+msgid "DJ requests"
+msgstr "DJ へのリクエスト"
 
-#: src/ui/dj.rs:40
-msgid "Play Spotify DJ"
-msgstr "Spotify DJを再生"
+#: src/ui/dj.rs:165
+msgid "Cancel request and clear chat"
+msgstr "リクエストをキャンセルしてチャットを消去"
+
+#: src/ui/dj.rs:167
+msgid "Clear DJ chat"
+msgstr "DJ とのチャットを消去"
+
+#: src/ui/dj.rs:180
+msgid "What are you in the mood for?"
+msgstr "今は何を聴きたい？"
+
+#: src/ui/dj.rs:199 src/ui/dj.rs:343
+msgid "Let DJ pick"
+msgstr "DJ におまかせ"
+
+#: src/ui/dj.rs:200
+msgid "Focus without vocals"
+msgstr "歌なしで集中"
+
+#: src/ui/dj.rs:201
+msgid "Upbeat indie rock"
+msgstr "ノリのいいインディーロック"
+
+#: src/ui/dj.rs:202
+msgid "Night drive"
+msgstr "夜のドライブ"
+
+#: src/ui/dj.rs:276
+msgid "Waiting for DJ…"
+msgstr "DJの応答を待っています…"
+
+#: src/ui/dj.rs:279
+msgid "Request cancelled."
+msgstr "リクエストをキャンセルしました。"
+
+#: src/ui/dj.rs:330
+msgid "More like this"
+msgstr "こんな曲をもっと"
+
+#: src/ui/dj.rs:331
+msgid "Calmer"
+msgstr "もっと穏やかに"
+
+#: src/ui/dj.rs:332
+msgid "More energy"
+msgstr "もっとエネルギッシュに"
+
+#: src/ui/dj.rs:425
+msgid "Ask for some music"
+msgstr "音楽をリクエスト"
+
+#: src/ui/dj.rs:479
+msgid "Send request"
+msgstr "リクエストを送信"

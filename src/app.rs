@@ -752,6 +752,7 @@ pub struct App {
     /// Friend activity takes the right panel's place, so at most one of the
     /// Queue, Lyrics and Friend activity is open.
     pub show_friends_panel: bool,
+    pub(crate) dj_chat: crate::dj::chat::Chat,
     /// What friends last played. A refresh keeps the last answer on screen.
     pub friends: Loadable<Vec<crate::session_reads::FriendActivity>>,
     friends_in_flight: bool,
@@ -1520,6 +1521,7 @@ impl App {
             show_queue_panel: session.queue_open.unwrap_or(false),
             show_lyrics_panel: false,
             show_friends_panel: false,
+            dj_chat: Default::default(),
             friends: Loadable::NotLoaded,
             friends_in_flight: false,
             friends_fetched_at: None,
@@ -3246,6 +3248,11 @@ impl App {
                     config,
                     result,
                 } => self.handle_proxy_applied(request, config, result),
+                Event::DjAnswer {
+                    serial,
+                    generation,
+                    result,
+                } => self.finish_dj(serial, generation, result),
                 Event::Error(message) => self.toast_error(message),
                 Event::Rootlist { result } => match result {
                     Ok(rootlist) => {
@@ -4005,6 +4012,8 @@ impl App {
 
     /// Clears account data while preserving request serials that reject late answers.
     fn reset_data(&mut self) {
+        self.supersede_play_search();
+        self.dj_chat = Default::default();
         // A held Liked Songs play belongs to the signed-out account.
         self.liked_play_wait = None;
         self.pending_remote_volume = None;
@@ -11216,6 +11225,58 @@ impl App {
         }
     }
 
+    fn finish_dj(
+        &mut self,
+        serial: u64,
+        generation: u64,
+        result: Result<Box<crate::dj::interaction::Selection>, String>,
+    ) {
+        use crate::dj::chat::Reply;
+        if serial != self.play_search_serial || !self.dj_chat.waiting() {
+            return;
+        }
+        if self.target() != Target::Local || !self.local.connected {
+            self.dj_chat.finish(Reply::Cancelled);
+            return;
+        }
+        let selection = match result {
+            Ok(selection) => *selection,
+            Err(error) => {
+                self.dj_chat.finish(Reply::Failed(error));
+                return;
+            }
+        };
+        let tracks = selection.answer.track_uris();
+        let Some(first) = tracks.first().cloned() else {
+            self.dj_chat
+                .finish(Reply::Failed("Spotify DJ: no tracks".into()));
+            return;
+        };
+        self.dj_chat.finish(Reply::Answer {
+            text: selection.text,
+            tracks,
+        });
+        self.leave_repeat_one();
+        self.played_row = None;
+        self.resume_load = None;
+        self.liked_play_wait = None;
+        self.queued_play = None;
+        self.local_list = None;
+        self.set_play_pending(vec![crate::dj::URI.into(), first.clone()]);
+        self.expect_track(first, 0);
+        self.assumed_context = Some(AssumedContext {
+            uri: crate::dj::URI.into(),
+            shuffle: None,
+            at: Instant::now(),
+        });
+        self.queue_start_pending = Some(Target::Local);
+        self.backend.send(Command::PlayDjAnswer {
+            generation,
+            answer: Box::new(selection.answer),
+        });
+        self.refresh_queue(true);
+    }
+
     /// With `shuffle_first`, shuffle is turned on before playback starts,
     /// in one ordered exchange: two independent requests race, and shuffle
     /// sometimes lost.
@@ -11268,6 +11329,9 @@ impl App {
     /// A playback choice made now: a play-search still in flight must not
     /// undo it when it answers.
     fn supersede_play_search(&mut self) {
+        if self.dj_chat.finish(crate::dj::chat::Reply::Cancelled) {
+            self.backend.send(Command::CancelDj);
+        }
         self.play_search_serial = self.play_search_serial.wrapping_add(1);
     }
 
@@ -13340,6 +13404,7 @@ impl App {
                 | Action::SignOut
                 | Action::ToggleWinampWindow
                 | Action::ToggleFriendsPanel
+                | Action::ToggleDjPanel
         ) {
             // ToggleQueuePanel is deliberately absent: in lyrics fullscreen
             // it flips the queue column instead of leaving the view.
@@ -13358,7 +13423,11 @@ impl App {
         // choice; seeking and volume leave the search to play its match.
         if matches!(
             &action,
-            Action::TogglePlay | Action::Next | Action::Previous
+            Action::TogglePlay
+                | Action::Next
+                | Action::Previous
+                | Action::Transfer(_)
+                | Action::SetSoloist(_)
         ) {
             self.supersede_play_search();
         }
@@ -13437,12 +13506,35 @@ impl App {
             // Taking the serial here, not when the command arrives, keeps
             // a play queued before it from superseding it.
             Action::PlaySearch { kind, query } => {
-                self.play_search_serial = self.play_search_serial.wrapping_add(1);
+                self.supersede_play_search();
                 self.backend.api(ApiRequest::PlaySearch {
                     kind,
                     query,
                     serial: self.play_search_serial,
                 });
+            }
+            Action::AskDj(prompt) => {
+                if self.dj_chat.waiting() {
+                    return;
+                }
+                self.supersede_play_search();
+                if !self.dj_chat.start(&prompt) {
+                    return;
+                }
+                if self.target() != Target::Local || !self.local.connected {
+                    self.dj_chat.finish(crate::dj::chat::Reply::Failed(
+                        if self.locale == crate::i18n::Locale::Russian {
+                            "Выбери встроенный плеер SpotiFast на этом компьютере.".into()
+                        } else {
+                            "Select the built-in player on this computer to request music.".into()
+                        },
+                    ));
+                } else {
+                    self.backend.send(Command::AskDj {
+                        prompt,
+                        serial: self.play_search_serial,
+                    });
+                }
             }
             Action::PlaySearchMatch { uri, serial } => {
                 if serial == self.play_search_serial {
@@ -14214,6 +14306,8 @@ impl App {
             }
             Action::SignOut => {
                 self.backend.send(Command::SignOut);
+                self.supersede_play_search();
+                self.dj_chat = Default::default();
                 self.show_friends_panel = false;
                 self.history = vec![Page::Home];
                 self.history_index = 0;
@@ -14227,6 +14321,7 @@ impl App {
                 if self.show_queue_panel {
                     self.show_lyrics_panel = false;
                     self.show_friends_panel = false;
+                    self.dj_chat.open = false;
                     self.refresh_queue(true);
                 }
             }
@@ -14236,13 +14331,34 @@ impl App {
                 if self.show_lyrics_panel {
                     self.show_queue_panel = false;
                     self.show_friends_panel = false;
+                    self.dj_chat.open = false;
                     self.lyrics_following = true;
                     self.request_lyrics();
                 }
             }
+            Action::ToggleDjPanel => {
+                let hidden = self.immersive() || self.lyrics_fullscreen.is_some();
+                self.leave_lyrics_fullscreen(ctx);
+                self.dj_chat.open = hidden || !self.dj_chat.open;
+                self.dj_chat.focus = self.dj_chat.open;
+                if self.dj_chat.open {
+                    self.show_queue_panel = false;
+                    self.show_lyrics_panel = false;
+                    self.show_friends_panel = false;
+                }
+            }
+            Action::ClearDjChat => {
+                if self.dj_chat.waiting() {
+                    self.supersede_play_search();
+                }
+                self.dj_chat = Default::default();
+                self.dj_chat.open = true;
+                self.dj_chat.focus = true;
+            }
             Action::ToggleFriendsPanel => {
                 self.show_friends_panel = !self.show_friends_panel;
                 if self.show_friends_panel {
+                    self.dj_chat.open = false;
                     self.show_queue_panel = false;
                     self.show_lyrics_panel = false;
                     self.refresh_friends();
@@ -14274,6 +14390,7 @@ impl App {
                         self.show_lyrics_panel = true;
                     }
                     self.show_friends_panel = false;
+                    self.dj_chat.open = false;
                     self.lyrics_following = true;
                     self.lyrics_line_shown = None;
                     self.request_lyrics();
@@ -17180,6 +17297,40 @@ mod tests {
             egui::ViewportCommand::MinInnerSize(size)
                 if size.x == crate::window::MAIN_MIN_SIZE[0]
         )));
+    }
+
+    #[test]
+    fn narrow_dj_restores_the_library_without_changing_its_preferences() {
+        let ctx = egui::Context::default();
+        let mut app = test_app("dj-narrow");
+        app.attach(&ctx);
+        crate::demo::populate(&mut app);
+        app.settings.sidebar_visible = true;
+        let width = app.settings.sidebar_width;
+        app.apply(Action::ToggleDjPanel, &ctx);
+        let draw = |app: &mut App| {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(860.0, 600.0),
+                )),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| app.frame_ui(ui));
+            output.textures_delta.clear();
+        };
+        draw(&mut app);
+        let panel =
+            |id| egui::containers::panel::PanelState::load(&ctx, crate::ui::root_panel_id(id));
+        assert!(panel("sidebar").is_none());
+        let dj = panel("dj-panel").unwrap().size().x;
+        assert!(dj + crate::ui::topbar::least_width(&ctx) <= 860.5);
+        app.apply(Action::ToggleDjPanel, &ctx);
+        draw(&mut app);
+        assert!(panel("sidebar").is_some());
+        assert!(app.settings.sidebar_visible);
+        assert_eq!(width, app.settings.sidebar_width);
+        app.backend.shutdown();
     }
 
     /// Full-screen lyrics show no sidebar or side panel, so the window stops
@@ -26210,7 +26361,7 @@ mod tests {
             };
             let repeat = button("Repeat").expect("Repeat");
             let lyrics = button("Lyrics").expect("Lyrics");
-            let dj = button("Play Spotify DJ").expect("DJ");
+            let dj = button("DJ requests").expect("DJ requests");
             assert!(
                 dj.x1 <= lyrics.x0 && dj.x0 - repeat.x1 >= 10.0,
                 "DJ fits at {width}"
@@ -38238,6 +38389,43 @@ mod tests {
             app.actions
         );
         assert!(queue.lock().expect("the queue").is_empty());
+    }
+
+    #[test]
+    fn dj_requests_preserve_text_and_ignore_a_response_after_manual_play() {
+        let ctx = egui::Context::default();
+        let mut app = headless_app();
+        app.local_ready = true;
+        app.local.connected = true;
+        app.apply(Action::ToggleDjPanel, &ctx);
+        let words = "Джаз, пожалуйста — Miles Davis, 1959!";
+        app.apply(Action::AskDj(words.into()), &ctx);
+        assert_eq!(app.dj_chat.turns[0].prompt, words);
+        let serial = app.play_search_serial;
+        assert!(app.dj_chat.waiting());
+        app.apply(Action::AskDj("second".into()), &ctx);
+        assert_eq!(app.dj_chat.turns.len(), 1);
+        app.apply(
+            Action::PlayContext {
+                uri: "spotify:album:chosen".into(),
+                offset_uri: None,
+                offset_index: None,
+            },
+            &ctx,
+        );
+        app.finish_dj(serial, 0, Err("late".into()));
+        assert!(matches!(
+            app.dj_chat.turns[0].reply,
+            crate::dj::chat::Reply::Cancelled
+        ));
+        assert_eq!(
+            app.assumed_context.as_ref().unwrap().uri,
+            "spotify:album:chosen"
+        );
+        app.apply(Action::AskDj("next".into()), &ctx);
+        app.apply(Action::ClearDjChat, &ctx);
+        assert!(app.dj_chat.turns.is_empty());
+        app.backend.shutdown();
     }
 
     /// A play-search that finishes late never replaces a newer search or

@@ -827,6 +827,15 @@ pub enum Command {
     Player(PlayerCommand),
     /// A player command whose context has been looked up already.
     PlayerResolved(u64, PlayerCommand),
+    AskDj {
+        serial: u64,
+        prompt: String,
+    },
+    CancelDj,
+    PlayDjAnswer {
+        generation: u64,
+        answer: Box<crate::dj::Answer>,
+    },
     DjPage {
         generation: u64,
         result: anyhow::Result<Box<crate::dj::Answer>>,
@@ -1054,6 +1063,11 @@ pub struct LyricsRequest {
 }
 
 pub enum Event {
+    DjAnswer {
+        serial: u64,
+        generation: u64,
+        result: Result<Box<crate::dj::interaction::Selection>, String>,
+    },
     Soloist(crate::soloist::Update),
     AudioCacheCleared(Result<crate::storage::AudioCleared, crate::storage::ClearAudioError>),
     /// The folder picked in the local files dialog; `None` when cancelled.
@@ -2064,6 +2078,7 @@ struct Worker {
     pending_load: Option<LoadSpec>,
     load_generation: u64,
     dj: Option<dj_playback::Playback>,
+    dj_request: Option<tokio::task::JoinHandle<()>>,
     /// The player of an engine whose session dropped, still playing what it
     /// had fetched, for the next engine to carry on with (#268).
     kept_player: Option<KeptPlayer>,
@@ -2184,6 +2199,7 @@ impl Worker {
             pending_load: None,
             load_generation: 0,
             dj: None,
+            dj_request: None,
             kept_player: None,
             stall_recoveries: Vec::new(),
             stall_total: Vec::new(),
@@ -2557,7 +2573,10 @@ impl Worker {
                         waker.wake();
                     });
                 }
-                Command::Shutdown => break,
+                Command::Shutdown => {
+                    self.cancel_dj_request();
+                    break;
+                }
                 Command::SignIn {
                     request,
                     config,
@@ -2614,6 +2633,13 @@ impl Worker {
                     self.resume_engine();
                 }
                 Command::ApplyProxy { request, config } => self.change_proxy(request, config, None),
+                Command::AskDj { prompt, serial } => self.ask_dj(prompt, serial),
+                Command::CancelDj => self.cancel_dj_request(),
+                Command::PlayDjAnswer { generation, answer } => {
+                    if generation == self.load_generation {
+                        self.play_requested_dj(answer).await;
+                    }
+                }
                 Command::DjPage {
                     generation,
                     result,
@@ -3764,6 +3790,7 @@ impl Worker {
     }
 
     fn sign_out(&mut self) {
+        self.cancel_dj_request();
         self.cancel_context_load();
         self.spotify_restore_started = true;
         self.cancel_search();

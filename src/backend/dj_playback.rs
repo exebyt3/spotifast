@@ -20,6 +20,22 @@ pub(super) struct Playback {
     failures: u8,
 }
 
+impl Playback {
+    fn new(account: String, play: bool) -> Self {
+        Self {
+            account,
+            programme: Programme::default(),
+            initial: true,
+            play,
+            stream: None,
+            pending: None,
+            jump: false,
+            can_jump: false,
+            failures: 0,
+        }
+    }
+}
+
 impl Drop for Playback {
     fn drop(&mut self) {
         if let Some(task) = self.pending.take() {
@@ -29,6 +45,72 @@ impl Drop for Playback {
 }
 
 impl Worker {
+    pub(super) fn cancel_dj_request(&mut self) {
+        if let Some(task) = self.dj_request.take() {
+            task.abort();
+        }
+    }
+
+    /// Keep the current programme playing until the DJ has delivered a new set.
+    /// A request is never retried, even when its acknowledgement is lost.
+    pub(super) fn ask_dj(&mut self, prompt: String, serial: u64) {
+        self.cancel_dj_request();
+        let generation = self.load_generation;
+        let Some(engine) = self.engine.as_ref().filter(|engine| {
+            super::same_account(&engine.session().username(), self.api.account().as_ref())
+        }) else {
+            self.emit(Event::DjAnswer {
+                serial,
+                generation,
+                result: Err("Spotify DJ: reconnect the built-in player.".into()),
+            });
+            return;
+        };
+        let session = engine.session().clone();
+        let current = engine.cluster().fresh();
+        let proxy = self.engine_config.proxy.clone();
+        let events = self.events.clone();
+        let waker = self.waker.clone();
+        self.dj_request = Some(tokio::spawn(async move {
+            let result = tokio::time::timeout(
+                std::time::Duration::from_secs(45),
+                dj::interaction::request(&session, &proxy, &prompt, current.as_ref()),
+            )
+            .await
+            .map_err(|_| "Spotify DJ: request timed out.".to_owned())
+            .and_then(|result| result.map(Box::new).map_err(|error| error.to_string()));
+            let _ = events.send(Event::DjAnswer {
+                serial,
+                generation,
+                result,
+            });
+            waker.wake();
+        }));
+    }
+
+    /// Never go through start_dj: that would switch to an unrelated set.
+    pub(super) async fn play_requested_dj(&mut self, answer: Box<Answer>) {
+        let Some(engine) = self.engine.as_ref() else {
+            return;
+        };
+        let account = engine.session().username();
+        if !super::same_account(&account, self.api.account().as_ref()) {
+            return;
+        }
+        let history = match &self.dj {
+            Some(show) if show.account == account => Some(show.programme.history.clone()),
+            _ => account_cache::read(&self.dirs.dj_cache_file(&account), &account).await,
+        };
+        self.cancel_context_load();
+        self.resume = None;
+        self.dj = Some(Playback::new(account, true));
+        // Unlike an unsolicited page the requested set may deliberately repeat a song.
+        self.dj_page(Ok(answer), None);
+        if let (Some(show), Some(history)) = (&mut self.dj, history) {
+            show.programme.history = history;
+        }
+    }
+
     pub(super) fn start_dj(&mut self, play: bool) {
         let Some(engine) = self.engine.as_ref() else {
             return;
@@ -50,17 +132,7 @@ impl Worker {
             return;
         }
         self.cancel_context_load();
-        self.dj = Some(Playback {
-            account,
-            programme: Programme::default(),
-            initial: true,
-            play,
-            stream: None,
-            pending: None,
-            jump: false,
-            can_jump: false,
-            failures: 0,
-        });
+        self.dj = Some(Playback::new(account, play));
         self.read_dj_page();
     }
 

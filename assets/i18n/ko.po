@@ -328,7 +328,7 @@ msgid "Recent"
 msgstr "최근 항목"
 
 #: src/ui/queue.rs:92 src/ui/queue.rs:241 src/ui/lyrics.rs:122
-#: src/ui/friends.rs:65 src/ui/mod.rs:684 src/window.rs:35
+#: src/ui/friends.rs:65 src/ui/mod.rs:684 src/window.rs:35 src/ui/dj.rs:155
 msgid "Close"
 msgstr "닫기"
 
@@ -421,7 +421,7 @@ msgstr "가사를 가져오지 못했습니다: {error}"
 #: src/ui/lyrics.rs:221 src/ui/lyrics.rs:536 src/ui/lyrics.rs:918
 #: src/ui/settings.rs:432 src/ui/settings.rs:731 src/ui/soloist.rs:481
 #: src/ui/soloist.rs:709 src/ui/soloist.rs:719 src/ui/soloist.rs:763
-#: src/ui/soloist.rs:771 src/ui/soloist.rs:986
+#: src/ui/soloist.rs:771 src/ui/soloist.rs:986 src/ui/dj.rs:339
 msgid "Try again"
 msgstr "다시 시도"
 
@@ -4753,10 +4753,62 @@ msgstr "무손실"
 #~ msgid "PulseAudio also covers PipeWire. Rodio talks to ALSA directly."
 #~ msgstr "PulseAudio는 PipeWire도 지원합니다. Rodio는 ALSA와 직접 통신합니다."
 
-#: src/ui/dj.rs:38
-msgid "Change DJ set"
-msgstr "DJ 세트 변경"
+#: src/ui/dj.rs:46
+msgid "DJ requests"
+msgstr "DJ에게 요청하기"
 
-#: src/ui/dj.rs:40
-msgid "Play Spotify DJ"
-msgstr "Spotify DJ 재생"
+#: src/ui/dj.rs:165
+msgid "Cancel request and clear chat"
+msgstr "요청 취소 및 채팅 지우기"
+
+#: src/ui/dj.rs:167
+msgid "Clear DJ chat"
+msgstr "DJ와 나눈 대화 지우기"
+
+#: src/ui/dj.rs:180
+msgid "What are you in the mood for?"
+msgstr "지금 어떤 음악을 듣고 싶으세요?"
+
+#: src/ui/dj.rs:199 src/ui/dj.rs:343
+msgid "Let DJ pick"
+msgstr "DJ에게 맡기기"
+
+#: src/ui/dj.rs:200
+msgid "Focus without vocals"
+msgstr "집중할 때 듣는 가사 없는 음악"
+
+#: src/ui/dj.rs:201
+msgid "Upbeat indie rock"
+msgstr "신나는 인디 록"
+
+#: src/ui/dj.rs:202
+msgid "Night drive"
+msgstr "밤 드라이브"
+
+#: src/ui/dj.rs:276
+msgid "Waiting for DJ…"
+msgstr "DJ의 응답을 기다리는 중…"
+
+#: src/ui/dj.rs:279
+msgid "Request cancelled."
+msgstr "요청이 취소됐어요."
+
+#: src/ui/dj.rs:330
+msgid "More like this"
+msgstr "이런 곡 더 들려줘"
+
+#: src/ui/dj.rs:331
+msgid "Calmer"
+msgstr "더 차분하게"
+
+#: src/ui/dj.rs:332
+msgid "More energy"
+msgstr "더 신나게"
+
+#: src/ui/dj.rs:425
+msgid "Ask for some music"
+msgstr "음악을 요청해 보세요"
+
+#: src/ui/dj.rs:479
+msgid "Send request"
+msgstr "요청 보내기"

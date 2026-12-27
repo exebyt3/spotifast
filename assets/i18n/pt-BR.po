@@ -332,7 +332,7 @@ msgid "Recent"
 msgstr "Recentes"
 
 #: src/ui/queue.rs:92 src/ui/queue.rs:241 src/ui/lyrics.rs:122
-#: src/ui/friends.rs:65 src/ui/mod.rs:684 src/window.rs:35
+#: src/ui/friends.rs:65 src/ui/mod.rs:684 src/window.rs:35 src/ui/dj.rs:155
 msgid "Close"
 msgstr "Fechar"
 
@@ -427,7 +427,7 @@ msgstr "Não foi possível buscar a letra: {error}"
 #: src/ui/lyrics.rs:221 src/ui/lyrics.rs:536 src/ui/lyrics.rs:918
 #: src/ui/settings.rs:432 src/ui/settings.rs:731 src/ui/soloist.rs:481
 #: src/ui/soloist.rs:709 src/ui/soloist.rs:719 src/ui/soloist.rs:763
-#: src/ui/soloist.rs:771 src/ui/soloist.rs:986
+#: src/ui/soloist.rs:771 src/ui/soloist.rs:986 src/ui/dj.rs:339
 msgid "Try again"
 msgstr "Tentar novamente"
 
@@ -4859,10 +4859,62 @@ msgstr "Sem perdas"
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "Reduzir movimento da letra"
 
-#: src/ui/dj.rs:38
-msgid "Change DJ set"
-msgstr "Trocar o set do DJ"
+#: src/ui/dj.rs:46
+msgid "DJ requests"
+msgstr "Pedidos para o DJ"
 
-#: src/ui/dj.rs:40
-msgid "Play Spotify DJ"
-msgstr "Tocar Spotify DJ"
+#: src/ui/dj.rs:165
+msgid "Cancel request and clear chat"
+msgstr "Cancelar o pedido e limpar o chat"
+
+#: src/ui/dj.rs:167
+msgid "Clear DJ chat"
+msgstr "Limpar conversa com o DJ"
+
+#: src/ui/dj.rs:180
+msgid "What are you in the mood for?"
+msgstr "O que você quer ouvir?"
+
+#: src/ui/dj.rs:199 src/ui/dj.rs:343
+msgid "Let DJ pick"
+msgstr "Deixar o DJ escolher"
+
+#: src/ui/dj.rs:200
+msgid "Focus without vocals"
+msgstr "Foco sem vocais"
+
+#: src/ui/dj.rs:201
+msgid "Upbeat indie rock"
+msgstr "Indie rock animado"
+
+#: src/ui/dj.rs:202
+msgid "Night drive"
+msgstr "Dirigindo à noite"
+
+#: src/ui/dj.rs:276
+msgid "Waiting for DJ…"
+msgstr "Aguardando o DJ…"
+
+#: src/ui/dj.rs:279
+msgid "Request cancelled."
+msgstr "Pedido cancelado."
+
+#: src/ui/dj.rs:330
+msgid "More like this"
+msgstr "Mais nesse estilo"
+
+#: src/ui/dj.rs:331
+msgid "Calmer"
+msgstr "Mais calma"
+
+#: src/ui/dj.rs:332
+msgid "More energy"
+msgstr "Mais energia"
+
+#: src/ui/dj.rs:425
+msgid "Ask for some music"
+msgstr "Peça uma música"
+
+#: src/ui/dj.rs:479
+msgid "Send request"
+msgstr "Enviar pedido"

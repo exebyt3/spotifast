@@ -337,7 +337,7 @@ msgid "Recent"
 msgstr "Недавние"
 
 #: src/ui/queue.rs:92 src/ui/queue.rs:241 src/ui/lyrics.rs:122
-#: src/ui/friends.rs:65 src/ui/mod.rs:684 src/window.rs:35
+#: src/ui/friends.rs:65 src/ui/mod.rs:684 src/window.rs:35 src/ui/dj.rs:155
 msgid "Close"
 msgstr "Закрыть"
 
@@ -430,7 +430,7 @@ msgstr "Не удалось получить текст песни: {error}"
 #: src/ui/lyrics.rs:221 src/ui/lyrics.rs:536 src/ui/lyrics.rs:918
 #: src/ui/settings.rs:432 src/ui/settings.rs:731 src/ui/soloist.rs:481
 #: src/ui/soloist.rs:709 src/ui/soloist.rs:719 src/ui/soloist.rs:763
-#: src/ui/soloist.rs:771 src/ui/soloist.rs:986
+#: src/ui/soloist.rs:771 src/ui/soloist.rs:986 src/ui/dj.rs:339
 msgid "Try again"
 msgstr "Попробовать снова"
 
@@ -4884,10 +4884,62 @@ msgstr "Без потерь"
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "Уменьшить анимацию текста"
 
-#: src/ui/dj.rs:38
-msgid "Change DJ set"
-msgstr "Сменить подборку DJ"
+#: src/ui/dj.rs:46
+msgid "DJ requests"
+msgstr "Запросы к DJ"
 
-#: src/ui/dj.rs:40
-msgid "Play Spotify DJ"
-msgstr "Включить Spotify DJ"
+#: src/ui/dj.rs:165
+msgid "Cancel request and clear chat"
+msgstr "Отменить запрос и очистить чат"
+
+#: src/ui/dj.rs:167
+msgid "Clear DJ chat"
+msgstr "Очистить чат с DJ"
+
+#: src/ui/dj.rs:180
+msgid "What are you in the mood for?"
+msgstr "Что включить?"
+
+#: src/ui/dj.rs:199 src/ui/dj.rs:343
+msgid "Let DJ pick"
+msgstr "Пусть DJ выберет"
+
+#: src/ui/dj.rs:200
+msgid "Focus without vocals"
+msgstr "Для работы без слов"
+
+#: src/ui/dj.rs:201
+msgid "Upbeat indie rock"
+msgstr "Бодрый инди-рок"
+
+#: src/ui/dj.rs:202
+msgid "Night drive"
+msgstr "Ночная поездка"
+
+#: src/ui/dj.rs:276
+msgid "Waiting for DJ…"
+msgstr "Ждём ответа DJ…"
+
+#: src/ui/dj.rs:279
+msgid "Request cancelled."
+msgstr "Запрос отменён."
+
+#: src/ui/dj.rs:330
+msgid "More like this"
+msgstr "Ещё в том же духе"
+
+#: src/ui/dj.rs:331
+msgid "Calmer"
+msgstr "Спокойнее"
+
+#: src/ui/dj.rs:332
+msgid "More energy"
+msgstr "Больше энергии"
+
+#: src/ui/dj.rs:425
+msgid "Ask for some music"
+msgstr "Закажи музыку"
+
+#: src/ui/dj.rs:479
+msgid "Send request"
+msgstr "Отправить запрос"

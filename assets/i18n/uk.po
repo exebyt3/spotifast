@@ -337,7 +337,7 @@ msgid "Recent"
 msgstr "Нещодавні"
 
 #: src/ui/queue.rs:92 src/ui/queue.rs:241 src/ui/lyrics.rs:122
-#: src/ui/friends.rs:65 src/ui/mod.rs:684 src/window.rs:35
+#: src/ui/friends.rs:65 src/ui/mod.rs:684 src/window.rs:35 src/ui/dj.rs:155
 msgid "Close"
 msgstr "Закрити"
 
@@ -430,7 +430,7 @@ msgstr "Не вдалося отримати текст пісні: {error}"
 #: src/ui/lyrics.rs:221 src/ui/lyrics.rs:536 src/ui/lyrics.rs:918
 #: src/ui/settings.rs:432 src/ui/settings.rs:731 src/ui/soloist.rs:481
 #: src/ui/soloist.rs:709 src/ui/soloist.rs:719 src/ui/soloist.rs:763
-#: src/ui/soloist.rs:771 src/ui/soloist.rs:986
+#: src/ui/soloist.rs:771 src/ui/soloist.rs:986 src/ui/dj.rs:339
 msgid "Try again"
 msgstr "Спробувати ще раз"
 
@@ -4888,10 +4888,62 @@ msgstr "Без втрат"
 #~ msgid "Spotify does not let apps remove one queued song."
 #~ msgstr "Spotify не дозволяє застосункам видаляти з черги окрему пісню."
 
-#: src/ui/dj.rs:38
-msgid "Change DJ set"
-msgstr "Змінити добірку DJ"
+#: src/ui/dj.rs:46
+msgid "DJ requests"
+msgstr "Запити до DJ"
 
-#: src/ui/dj.rs:40
-msgid "Play Spotify DJ"
-msgstr "Увімкнути Spotify DJ"
+#: src/ui/dj.rs:165
+msgid "Cancel request and clear chat"
+msgstr "Скасувати запит і очистити чат"
+
+#: src/ui/dj.rs:167
+msgid "Clear DJ chat"
+msgstr "Очистити чат із DJ"
+
+#: src/ui/dj.rs:180
+msgid "What are you in the mood for?"
+msgstr "Що хочеш послухати?"
+
+#: src/ui/dj.rs:199 src/ui/dj.rs:343
+msgid "Let DJ pick"
+msgstr "Нехай DJ вибере"
+
+#: src/ui/dj.rs:200
+msgid "Focus without vocals"
+msgstr "Для роботи без слів"
+
+#: src/ui/dj.rs:201
+msgid "Upbeat indie rock"
+msgstr "Енергійний інді-рок"
+
+#: src/ui/dj.rs:202
+msgid "Night drive"
+msgstr "Нічна поїздка"
+
+#: src/ui/dj.rs:276
+msgid "Waiting for DJ…"
+msgstr "Чекаємо на відповідь DJ…"
+
+#: src/ui/dj.rs:279
+msgid "Request cancelled."
+msgstr "Запит скасовано."
+
+#: src/ui/dj.rs:330
+msgid "More like this"
+msgstr "Ще в такому стилі"
+
+#: src/ui/dj.rs:331
+msgid "Calmer"
+msgstr "Спокійніше"
+
+#: src/ui/dj.rs:332
+msgid "More energy"
+msgstr "Більше енергії"
+
+#: src/ui/dj.rs:425
+msgid "Ask for some music"
+msgstr "Замов музику"
+
+#: src/ui/dj.rs:479
+msgid "Send request"
+msgstr "Надіслати запит"

@@ -2,6 +2,9 @@
 //! resolution starts a programme; plain resolution replays its accumulated
 //! pages. Only the server chooses the music and the order within a segment.
 
+pub(crate) mod chat;
+pub mod interaction;
+
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::time::{Duration, Instant};
 
@@ -173,6 +176,14 @@ pub struct Answer {
 }
 
 impl Answer {
+    pub(crate) fn track_uris(&self) -> Vec<String> {
+        self.segments
+            .iter()
+            .flatten()
+            .map(|t| t.uri().to_owned())
+            .collect()
+    }
+
     fn push(&mut self, page: ContextPage) {
         self.next = page.next_page_url.as_deref().and_then(continuation);
         let mut segment = Vec::new();
@@ -285,24 +296,29 @@ fn lifetime(now: &str, expires: &str) -> Option<Duration> {
     Some(Duration::from_secs(seconds.max(0) as u64))
 }
 
+fn decode_programme(bytes: &[u8]) -> Result<Context> {
+    if !bytes.trim_ascii_start().starts_with(b"{") {
+        return Ok(Context::parse_from_bytes(bytes)?);
+    }
+    let data: serde_json::Value = serde_json::from_slice(bytes)?;
+    let mut context = Context::new();
+    context.metadata = data["metadata"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(key, value)| Some((key.clone(), value.as_str()?.to_owned())))
+        .collect();
+    context.pages = match data["pages"].as_array() {
+        Some(pages) => pages.iter().map(json_page).collect(),
+        None => vec![json_page(&data)],
+    };
+    Ok(context)
+}
+
 fn decode(bytes: &[u8], root: bool) -> Result<Answer> {
     let mut answer = Answer::default();
-    if bytes.trim_ascii_start().first() == Some(&b'{') {
-        let value: serde_json::Value = serde_json::from_slice(bytes)?;
-        let meta = &value["metadata"];
-        answer.ttl = lifetime(
-            meta["lexicon_current_time"].as_str().unwrap_or_default(),
-            meta["lexicon_expiration_time"].as_str().unwrap_or_default(),
-        );
-        if let Some(pages) = value["pages"].as_array() {
-            for page in pages {
-                answer.push(json_page(page));
-            }
-        } else {
-            answer.push(json_page(&value));
-        }
-    } else if root {
-        let context = Context::parse_from_bytes(bytes)?;
+    if root || bytes.trim_ascii_start().starts_with(b"{") {
+        let context = decode_programme(bytes)?;
         if let (Some(now), Some(expires)) = (
             context.metadata.get("lexicon_current_time"),
             context.metadata.get("lexicon_expiration_time"),

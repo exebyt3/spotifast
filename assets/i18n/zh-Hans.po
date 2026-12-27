@@ -328,7 +328,7 @@ msgid "Recent"
 msgstr "最近播放"
 
 #: src/ui/queue.rs:92 src/ui/queue.rs:241 src/ui/lyrics.rs:122
-#: src/ui/friends.rs:65 src/ui/mod.rs:684 src/window.rs:35
+#: src/ui/friends.rs:65 src/ui/mod.rs:684 src/window.rs:35 src/ui/dj.rs:155
 msgid "Close"
 msgstr "关闭"
 
@@ -421,7 +421,7 @@ msgstr "无法获取歌词：{error}"
 #: src/ui/lyrics.rs:221 src/ui/lyrics.rs:536 src/ui/lyrics.rs:918
 #: src/ui/settings.rs:432 src/ui/settings.rs:731 src/ui/soloist.rs:481
 #: src/ui/soloist.rs:709 src/ui/soloist.rs:719 src/ui/soloist.rs:763
-#: src/ui/soloist.rs:771 src/ui/soloist.rs:986
+#: src/ui/soloist.rs:771 src/ui/soloist.rs:986 src/ui/dj.rs:339
 msgid "Try again"
 msgstr "再试一次"
 
@@ -4650,10 +4650,62 @@ msgstr "无损"
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "减少歌词动画"
 
-#: src/ui/dj.rs:38
-msgid "Change DJ set"
-msgstr "切换 DJ 曲目组"
+#: src/ui/dj.rs:46
+msgid "DJ requests"
+msgstr "向 DJ 点歌"
 
-#: src/ui/dj.rs:40
-msgid "Play Spotify DJ"
-msgstr "播放 Spotify DJ"
+#: src/ui/dj.rs:165
+msgid "Cancel request and clear chat"
+msgstr "取消请求并清空聊天记录"
+
+#: src/ui/dj.rs:167
+msgid "Clear DJ chat"
+msgstr "清空与 DJ 的聊天记录"
+
+#: src/ui/dj.rs:180
+msgid "What are you in the mood for?"
+msgstr "现在想听什么？"
+
+#: src/ui/dj.rs:199 src/ui/dj.rs:343
+msgid "Let DJ pick"
+msgstr "让 DJ 来选"
+
+#: src/ui/dj.rs:200
+msgid "Focus without vocals"
+msgstr "专注纯音乐"
+
+#: src/ui/dj.rs:201
+msgid "Upbeat indie rock"
+msgstr "轻快独立摇滚"
+
+#: src/ui/dj.rs:202
+msgid "Night drive"
+msgstr "夜间驾驶"
+
+#: src/ui/dj.rs:276
+msgid "Waiting for DJ…"
+msgstr "正在等待 DJ 回复…"
+
+#: src/ui/dj.rs:279
+msgid "Request cancelled."
+msgstr "已取消请求。"
+
+#: src/ui/dj.rs:330
+msgid "More like this"
+msgstr "再来点类似的歌"
+
+#: src/ui/dj.rs:331
+msgid "Calmer"
+msgstr "更舒缓"
+
+#: src/ui/dj.rs:332
+msgid "More energy"
+msgstr "更有活力"
+
+#: src/ui/dj.rs:425
+msgid "Ask for some music"
+msgstr "说说你想听的音乐"
+
+#: src/ui/dj.rs:479
+msgid "Send request"
+msgstr "发送请求"

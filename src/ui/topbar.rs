@@ -200,11 +200,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let width = ui.available_width();
     let mut window_controls = super::window_controls_reservation(
         ui.ctx(),
-        app.show_queue_panel || app.show_friends_panel,
+        app.show_queue_panel || app.show_friends_panel || app.dj_chat.open,
         app.show_lyrics_panel,
         width,
     );
-    if !app.settings.sidebar_visible {
+    if !super::library_visible(app, ui.ctx()) {
         window_controls.topbar_top = window_controls
             .topbar_top
             .max(super::linux_left_controls_inset(ui.ctx()));
