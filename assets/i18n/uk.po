@@ -4887,3 +4887,71 @@ msgstr "Без втрат"
 
 #~ msgid "Spotify does not let apps remove one queued song."
 #~ msgstr "Spotify не дозволяє застосункам видаляти з черги окрему пісню."
+
+#: src/ui/dj.rs:44
+msgid "DJ requests"
+msgstr "Запити до DJ"
+
+#: src/ui/dj.rs:151
+msgid "Clear DJ chat"
+msgstr "Очистити чат із DJ"
+
+#: src/ui/dj.rs:165
+msgid "What are you in the mood for?"
+msgstr "Що хочеш послухати?"
+
+#: src/ui/dj.rs:184
+msgid "Let DJ pick"
+msgstr "Нехай DJ вибере"
+
+#: src/ui/dj.rs:185
+msgid "Focus without vocals"
+msgstr "Для роботи без слів"
+
+#: src/ui/dj.rs:186
+msgid "Upbeat indie rock"
+msgstr "Енергійний інді-рок"
+
+#: src/ui/dj.rs:187
+msgid "Night drive"
+msgstr "Нічна поїздка"
+
+#: src/ui/dj.rs:243
+msgid "Finding a playlist…"
+msgstr "Шукаю плейлист…"
+
+#: src/ui/dj.rs:244
+msgid "Try a mood, genre or artist."
+msgstr "Спробуй указати настрій, жанр або виконавця."
+
+#: src/ui/dj.rs:245
+msgid "No matching playlists. Try a shorter request."
+msgstr "Відповідних плейлистів немає. Спробуй скоротити запит."
+
+#: src/ui/dj.rs:246
+msgid "I couldn't reach Spotify. Try again."
+msgstr "Не вдалося підключитися до Spotify. Спробуй ще раз."
+
+#: src/ui/dj.rs:247
+msgid "Request cancelled."
+msgstr "Запит скасовано."
+
+#: src/ui/dj.rs:248
+msgid "Here's my pick"
+msgstr "Мій вибір"
+
+#: src/ui/dj.rs:273
+msgid "Calmer"
+msgstr "Спокійніше"
+
+#: src/ui/dj.rs:274
+msgid "More energy"
+msgstr "Більше енергії"
+
+#: src/ui/dj.rs:381
+msgid "Ask for some music"
+msgstr "Замов музику"
+
+#: src/ui/dj.rs:430
+msgid "Send request"
+msgstr "Надіслати запит"

@@ -4659,3 +4659,71 @@ msgstr "無損"
 
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "減少歌詞動畫"
+
+#: src/ui/dj.rs:44
+msgid "DJ requests"
+msgstr "向 DJ 點歌"
+
+#: src/ui/dj.rs:151
+msgid "Clear DJ chat"
+msgstr "清除與 DJ 的聊天記錄"
+
+#: src/ui/dj.rs:165
+msgid "What are you in the mood for?"
+msgstr "現在想聽什麼？"
+
+#: src/ui/dj.rs:184
+msgid "Let DJ pick"
+msgstr "讓 DJ 來選"
+
+#: src/ui/dj.rs:185
+msgid "Focus without vocals"
+msgstr "專注時聽的純音樂"
+
+#: src/ui/dj.rs:186
+msgid "Upbeat indie rock"
+msgstr "輕快獨立搖滾"
+
+#: src/ui/dj.rs:187
+msgid "Night drive"
+msgstr "夜間兜風"
+
+#: src/ui/dj.rs:243
+msgid "Finding a playlist…"
+msgstr "正在尋找播放清單…"
+
+#: src/ui/dj.rs:244
+msgid "Try a mood, genre or artist."
+msgstr "試著描述心情、曲風或藝人。"
+
+#: src/ui/dj.rs:245
+msgid "No matching playlists. Try a shorter request."
+msgstr "找不到符合的播放清單。試試更簡短的要求。"
+
+#: src/ui/dj.rs:246
+msgid "I couldn't reach Spotify. Try again."
+msgstr "無法連線至 Spotify。請再試一次。"
+
+#: src/ui/dj.rs:247
+msgid "Request cancelled."
+msgstr "已取消要求。"
+
+#: src/ui/dj.rs:248
+msgid "Here's my pick"
+msgstr "我的推薦"
+
+#: src/ui/dj.rs:273
+msgid "Calmer"
+msgstr "更舒緩"
+
+#: src/ui/dj.rs:274
+msgid "More energy"
+msgstr "更有活力"
+
+#: src/ui/dj.rs:381
+msgid "Ask for some music"
+msgstr "說說你想聽的音樂"
+
+#: src/ui/dj.rs:430
+msgid "Send request"
+msgstr "送出要求"

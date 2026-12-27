@@ -42,7 +42,18 @@ shows approximate matches found through a Web API playlist search, which can
 be rate-limited. If a refresh fails, cards already on screen remain available;
 **Retry** is shown when the first load fails. DJ has its own sidebar entry instead.
 
-**DJ** needs an eligible Spotify account and the built-in player. Select
+**DJ requests** open from the blue ring next to Lyrics in the player bar.
+Type a request in English or Russian, for example “night drive” or “джаз
+для работы без слов”, then press Enter. The fork looks up playlists on
+Spotify and starts its pick on the selected player. Select the title to
+browse the playlist, or use its play button to revisit an earlier pick.
+Try “more energy”, “спокойнее” or **More** to refine the last request.
+A named genre or artist starts a new search. These are search hints, not
+strict filters on individual songs. Escape hides the panel; the bin clears
+the conversation.
+
+**Let DJ pick** switches back to Spotify's own DJ. This needs an eligible
+Spotify account and the built-in player. Select
 its name to start, or select the name again to change direction. Next skips
 one song. The cover and player bar still pause and resume. DJ follows the
 order Spotify sends, without shuffle, repeat or spoken commentary. It keeps

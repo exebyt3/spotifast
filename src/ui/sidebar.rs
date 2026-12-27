@@ -546,7 +546,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let top = 12
         + theme::titlebar_inset(ui.ctx()) as i8
         + super::linux_left_controls_inset(ui.ctx()) as i8;
-    let beside = if app.show_queue_panel || app.show_lyrics_panel || app.show_friends_panel {
+    let beside = if app.show_queue_panel
+        || app.show_lyrics_panel
+        || app.show_friends_panel
+        || app.dj_chat.open
+    {
         theme::SIDE_PANEL_MIN_WIDTH
     } else {
         0.0
@@ -1648,6 +1652,8 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                         );
                         if entry.liked {
                             liked_cover(ui, cover_rect, 6.0);
+                        } else if entry.uri == DJ_URI {
+                            super::dj::cover(ui, cover_rect);
                         } else {
                             super::widgets::paint_cover(
                                 ui,
@@ -1911,6 +1917,8 @@ fn library_grid(
                             }
                             if entry.liked {
                                 liked_cover(ui, cover_rect, 6.0);
+                            } else if entry.uri == DJ_URI {
+                                super::dj::cover(ui, cover_rect);
                             } else if entry.folder.is_some() {
                                 ui.painter().rect_filled(
                                     cover_rect,

@@ -4835,3 +4835,71 @@ msgstr "ロスレス"
 
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "歌詞の動きを減らす"
+
+#: src/ui/dj.rs:44
+msgid "DJ requests"
+msgstr "DJ へのリクエスト"
+
+#: src/ui/dj.rs:151
+msgid "Clear DJ chat"
+msgstr "DJ とのチャットを消去"
+
+#: src/ui/dj.rs:165
+msgid "What are you in the mood for?"
+msgstr "今は何を聴きたい？"
+
+#: src/ui/dj.rs:184
+msgid "Let DJ pick"
+msgstr "DJ におまかせ"
+
+#: src/ui/dj.rs:185
+msgid "Focus without vocals"
+msgstr "歌なしで集中"
+
+#: src/ui/dj.rs:186
+msgid "Upbeat indie rock"
+msgstr "ノリのいいインディーロック"
+
+#: src/ui/dj.rs:187
+msgid "Night drive"
+msgstr "夜のドライブ"
+
+#: src/ui/dj.rs:243
+msgid "Finding a playlist…"
+msgstr "プレイリストを検索中…"
+
+#: src/ui/dj.rs:244
+msgid "Try a mood, genre or artist."
+msgstr "気分、ジャンル、アーティストを教えてください。"
+
+#: src/ui/dj.rs:245
+msgid "No matching playlists. Try a shorter request."
+msgstr "ぴったりのプレイリストが見つかりません。もう少し短いリクエストで試してください。"
+
+#: src/ui/dj.rs:246
+msgid "I couldn't reach Spotify. Try again."
+msgstr "Spotify に接続できませんでした。もう一度お試しください。"
+
+#: src/ui/dj.rs:247
+msgid "Request cancelled."
+msgstr "リクエストをキャンセルしました。"
+
+#: src/ui/dj.rs:248
+msgid "Here's my pick"
+msgstr "私のおすすめ"
+
+#: src/ui/dj.rs:273
+msgid "Calmer"
+msgstr "もっと穏やかに"
+
+#: src/ui/dj.rs:274
+msgid "More energy"
+msgstr "もっとエネルギッシュに"
+
+#: src/ui/dj.rs:381
+msgid "Ask for some music"
+msgstr "音楽をリクエスト"
+
+#: src/ui/dj.rs:430
+msgid "Send request"
+msgstr "リクエストを送信"

@@ -4752,3 +4752,71 @@ msgstr "무손실"
 
 #~ msgid "PulseAudio also covers PipeWire. Rodio talks to ALSA directly."
 #~ msgstr "PulseAudio는 PipeWire도 지원합니다. Rodio는 ALSA와 직접 통신합니다."
+
+#: src/ui/dj.rs:44
+msgid "DJ requests"
+msgstr "DJ에게 요청하기"
+
+#: src/ui/dj.rs:151
+msgid "Clear DJ chat"
+msgstr "DJ와 나눈 대화 지우기"
+
+#: src/ui/dj.rs:165
+msgid "What are you in the mood for?"
+msgstr "지금 어떤 음악을 듣고 싶으세요?"
+
+#: src/ui/dj.rs:184
+msgid "Let DJ pick"
+msgstr "DJ에게 맡기기"
+
+#: src/ui/dj.rs:185
+msgid "Focus without vocals"
+msgstr "집중할 때 듣는 가사 없는 음악"
+
+#: src/ui/dj.rs:186
+msgid "Upbeat indie rock"
+msgstr "신나는 인디 록"
+
+#: src/ui/dj.rs:187
+msgid "Night drive"
+msgstr "밤 드라이브"
+
+#: src/ui/dj.rs:243
+msgid "Finding a playlist…"
+msgstr "플레이리스트를 찾는 중…"
+
+#: src/ui/dj.rs:244
+msgid "Try a mood, genre or artist."
+msgstr "분위기, 장르 또는 아티스트를 알려 주세요."
+
+#: src/ui/dj.rs:245
+msgid "No matching playlists. Try a shorter request."
+msgstr "일치하는 플레이리스트가 없어요. 더 짧게 요청해 보세요."
+
+#: src/ui/dj.rs:246
+msgid "I couldn't reach Spotify. Try again."
+msgstr "Spotify에 연결할 수 없어요. 다시 시도해 주세요."
+
+#: src/ui/dj.rs:247
+msgid "Request cancelled."
+msgstr "요청이 취소됐어요."
+
+#: src/ui/dj.rs:248
+msgid "Here's my pick"
+msgstr "제가 고른 음악이에요"
+
+#: src/ui/dj.rs:273
+msgid "Calmer"
+msgstr "더 차분하게"
+
+#: src/ui/dj.rs:274
+msgid "More energy"
+msgstr "더 신나게"
+
+#: src/ui/dj.rs:381
+msgid "Ask for some music"
+msgstr "음악을 요청해 보세요"
+
+#: src/ui/dj.rs:430
+msgid "Send request"
+msgstr "요청 보내기"

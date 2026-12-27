@@ -4163,3 +4163,71 @@ msgstr ""
 #: src/ui/soloist.rs:1006
 msgid "Lossless"
 msgstr ""
+
+#: src/ui/dj.rs:44
+msgid "DJ requests"
+msgstr ""
+
+#: src/ui/dj.rs:151
+msgid "Clear DJ chat"
+msgstr ""
+
+#: src/ui/dj.rs:165
+msgid "What are you in the mood for?"
+msgstr ""
+
+#: src/ui/dj.rs:184
+msgid "Let DJ pick"
+msgstr ""
+
+#: src/ui/dj.rs:185
+msgid "Focus without vocals"
+msgstr ""
+
+#: src/ui/dj.rs:186
+msgid "Upbeat indie rock"
+msgstr ""
+
+#: src/ui/dj.rs:187
+msgid "Night drive"
+msgstr ""
+
+#: src/ui/dj.rs:243
+msgid "Finding a playlist…"
+msgstr ""
+
+#: src/ui/dj.rs:244
+msgid "Try a mood, genre or artist."
+msgstr ""
+
+#: src/ui/dj.rs:245
+msgid "No matching playlists. Try a shorter request."
+msgstr ""
+
+#: src/ui/dj.rs:246
+msgid "I couldn't reach Spotify. Try again."
+msgstr ""
+
+#: src/ui/dj.rs:247
+msgid "Request cancelled."
+msgstr ""
+
+#: src/ui/dj.rs:248
+msgid "Here's my pick"
+msgstr ""
+
+#: src/ui/dj.rs:273
+msgid "Calmer"
+msgstr ""
+
+#: src/ui/dj.rs:274
+msgid "More energy"
+msgstr ""
+
+#: src/ui/dj.rs:381
+msgid "Ask for some music"
+msgstr ""
+
+#: src/ui/dj.rs:430
+msgid "Send request"
+msgstr ""

@@ -138,6 +138,8 @@ clients. Spotifast uses its session for:
   the empty playlist or the Web API. Only Spotify decides the themes and
   music. Availability and responses vary by account and can change. Voice
   requests, narration and DJ-specific audio transitions are not implemented.
+  The player bar's DJ chat is a separate feature of this fork. It uses
+  Spotify playlist search and playback, not Spotify's AI request service.
 - **Radio and autoplay** through Spotify's context resolver: stations seeded
   by a song, playlist, album, or artist. Each resolution is a fresh mix of 50
   songs, so a radio page plays the songs it shows rather than asking again.

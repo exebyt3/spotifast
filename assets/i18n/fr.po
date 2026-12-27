@@ -4919,3 +4919,71 @@ msgstr "Sans perte"
 
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "Réduire les animations des paroles"
+
+#: src/ui/dj.rs:44
+msgid "DJ requests"
+msgstr "Demandes à DJ"
+
+#: src/ui/dj.rs:151
+msgid "Clear DJ chat"
+msgstr "Effacer la discussion avec DJ"
+
+#: src/ui/dj.rs:165
+msgid "What are you in the mood for?"
+msgstr "Qu’as-tu envie d’écouter ?"
+
+#: src/ui/dj.rs:184
+msgid "Let DJ pick"
+msgstr "Laisser DJ choisir"
+
+#: src/ui/dj.rs:185
+msgid "Focus without vocals"
+msgstr "Se concentrer sans paroles"
+
+#: src/ui/dj.rs:186
+msgid "Upbeat indie rock"
+msgstr "Rock indé entraînant"
+
+#: src/ui/dj.rs:187
+msgid "Night drive"
+msgstr "Trajet de nuit"
+
+#: src/ui/dj.rs:243
+msgid "Finding a playlist…"
+msgstr "Je cherche une playlist…"
+
+#: src/ui/dj.rs:244
+msgid "Try a mood, genre or artist."
+msgstr "Essaie une ambiance, un genre ou un artiste."
+
+#: src/ui/dj.rs:245
+msgid "No matching playlists. Try a shorter request."
+msgstr "Aucune playlist ne correspond. Essaie une demande plus courte."
+
+#: src/ui/dj.rs:246
+msgid "I couldn't reach Spotify. Try again."
+msgstr "Impossible de joindre Spotify. Réessaie."
+
+#: src/ui/dj.rs:247
+msgid "Request cancelled."
+msgstr "Demande annulée."
+
+#: src/ui/dj.rs:248
+msgid "Here's my pick"
+msgstr "Mon choix"
+
+#: src/ui/dj.rs:273
+msgid "Calmer"
+msgstr "Plus calme"
+
+#: src/ui/dj.rs:274
+msgid "More energy"
+msgstr "Plus d’énergie"
+
+#: src/ui/dj.rs:381
+msgid "Ask for some music"
+msgstr "Demande de la musique"
+
+#: src/ui/dj.rs:430
+msgid "Send request"
+msgstr "Envoyer la demande"

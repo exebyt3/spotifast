@@ -25,7 +25,12 @@ framework behind a family of native desktop apps. It plays music through
 [Spotify Soloist](https://spotifast.rocks/soloist/) or the built-in
 [librespot](https://github.com/librespot-org/librespot) player, and has no browser engine.
 
-**DJ in this fork:** select DJ in the sidebar with the built-in player.
+**DJ in this fork:** click the blue ring beside Lyrics to request a mood,
+activity, genre or artist. Enter starts a matching Spotify playlist. Refine
+it with “calmer”, “more energy” or “без слов”. This is the fork's local
+request parser and Spotify search, not Spotify's AI chat.
+
+For Spotify's own DJ, choose **Let DJ pick** or select DJ in the sidebar with the built-in player.
 Spotify supplies successive personalized sets. Select the DJ name again to
 change direction, or use Next for a single track. Music only, no commentary.
 

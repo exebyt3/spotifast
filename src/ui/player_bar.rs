@@ -1000,6 +1000,11 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
             app.actions.push(Action::SetLyricsFullscreen(!inside));
         }
     }
+    // Give DJ a permanent spot even at the minimum window width. The
+    // volume slider yields one button at most, keeping the old breakpoints.
+    let cell = 18.0 + theme::ICON_BUTTON_PAD + ui.spacing().item_spacing.x;
+    let spare = (room - EXTRAS_WIDTH - 2.0 * cell - TRANSPORT_GAP).clamp(0.0, cell);
+    let slider_width = 92.0 - cell + spare;
     let controls = ui.add_enabled_ui(adjustable, |ui| {
         match thin_slider(
             ui,
@@ -1007,7 +1012,7 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
             egui::Id::unique("volume-slider"),
             &gettext(app.locale, "Volume (%)"),
             shown as f32 / 100.0,
-            92.0,
+            slider_width,
             Some(0.05),
         ) {
             SliderEvent::Dragging(value) => {
@@ -1127,6 +1132,7 @@ fn extras(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_
     {
         app.actions.push(Action::ToggleLyricsPanel);
     }
+    super::dj::button(app, ui);
     // The Listening activity button is the first to go in a narrow window,
     // so it never crowds the transport.
     let left = ui.min_rect().left() - ui.spacing().item_spacing.x - (18.0 + theme::ICON_BUTTON_PAD);

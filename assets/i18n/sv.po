@@ -4826,3 +4826,71 @@ msgstr "Förlustfri"
 
 #~ msgid "Reduce lyrics motion"
 #~ msgstr "Minska låttextrörelse"
+
+#: src/ui/dj.rs:44
+msgid "DJ requests"
+msgstr "Önskemål till DJ"
+
+#: src/ui/dj.rs:151
+msgid "Clear DJ chat"
+msgstr "Rensa chatten med DJ"
+
+#: src/ui/dj.rs:165
+msgid "What are you in the mood for?"
+msgstr "Vad är du sugen på att lyssna på?"
+
+#: src/ui/dj.rs:184
+msgid "Let DJ pick"
+msgstr "Låt DJ välja"
+
+#: src/ui/dj.rs:185
+msgid "Focus without vocals"
+msgstr "Fokus utan sång"
+
+#: src/ui/dj.rs:186
+msgid "Upbeat indie rock"
+msgstr "Medryckande indierock"
+
+#: src/ui/dj.rs:187
+msgid "Night drive"
+msgstr "En biltur på natten"
+
+#: src/ui/dj.rs:243
+msgid "Finding a playlist…"
+msgstr "Letar efter en spellista…"
+
+#: src/ui/dj.rs:244
+msgid "Try a mood, genre or artist."
+msgstr "Prova att ange en stämning, genre eller artist."
+
+#: src/ui/dj.rs:245
+msgid "No matching playlists. Try a shorter request."
+msgstr "Inga matchande spellistor. Prova ett kortare önskemål."
+
+#: src/ui/dj.rs:246
+msgid "I couldn't reach Spotify. Try again."
+msgstr "Jag kunde inte ansluta till Spotify. Försök igen."
+
+#: src/ui/dj.rs:247
+msgid "Request cancelled."
+msgstr "Önskemålet avbröts."
+
+#: src/ui/dj.rs:248
+msgid "Here's my pick"
+msgstr "Mitt val"
+
+#: src/ui/dj.rs:273
+msgid "Calmer"
+msgstr "Lugnare"
+
+#: src/ui/dj.rs:274
+msgid "More energy"
+msgstr "Mer energi"
+
+#: src/ui/dj.rs:381
+msgid "Ask for some music"
+msgstr "Önska musik"
+
+#: src/ui/dj.rs:430
+msgid "Send request"
+msgstr "Skicka önskemål"
