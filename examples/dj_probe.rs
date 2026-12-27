@@ -224,6 +224,7 @@ fn main() -> Result<()> {
             let listener = tokio::spawn(listen(commands));
             let res = async {
                 let mut cluster = Cluster::new();
+                cluster.active_device_id = session.device_id().into();
                 let track = before.last().unwrap();
                 let state = cluster.player_state.mut_or_insert_default();
                 state.context_uri = spotifast::dj::URI.into();

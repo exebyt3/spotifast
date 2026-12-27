@@ -176,7 +176,7 @@ pub struct Answer {
 }
 
 impl Answer {
-    pub(crate) fn track_uris(&self) -> Vec<String> {
+    pub fn track_uris(&self) -> Vec<String> {
         self.segments
             .iter()
             .flatten()
