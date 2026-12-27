@@ -264,6 +264,14 @@ track details to recognize the same recording on different releases.
 It buffers a few segments, retaining their order and attribution in Connect.
 An expired session is reopened. No synthetic listens or feedback are sent.
 
+Opening the requests panel asks Spotify DJ for suggestions. Sending a request
+uses Spotify's DJ Interaction Manager, not search or a third-party model.
+The player's Connect state must confirm DJ on this device. The client sends
+the original text once and waits for a new request identifier on tracks from
+Spotify, not just HTTP success or an ordinary programme update. DJ's own
+commentary is shown as text when present. The last 16 turns live in memory
+and are cleared on sign-out; clearing the panel does not unsend a message.
+
 The account's `dj` cache remembers the last 200 started DJ tracks by URI
 and, when available, ISRC. Buffered and jumped-over tracks are not written.
 Sign-out clears the cache. The older `session-played.json` recorded entire

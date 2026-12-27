@@ -288,7 +288,7 @@ fn messages(app: &mut App, ui: &mut Ui) {
             });
         });
         if let Reply::Answer { tracks, .. } = &turn.reply {
-            for uri in tracks {
+            let song = |ui: &mut Ui, uri: &String| {
                 if let Some(current) = now.as_ref().filter(|song| song.uri == *uri) {
                     song_row(
                         app,
@@ -308,6 +308,23 @@ fn messages(app: &mut App, ui: &mut Ui) {
                         false,
                     );
                 }
+            };
+            // Keep the DJ's words on screen even for a long set.
+            let (preview, more) = tracks.split_at(tracks.len().min(3));
+            for uri in preview {
+                song(ui, uri);
+            }
+            if !more.is_empty() {
+                ui.push_id((tracks.first(), &turn.prompt), |ui| {
+                    ui.collapsing(
+                        format!("+ {}", locale.song_count(more.len() as u32)),
+                        |ui| {
+                            for uri in more {
+                                song(ui, uri);
+                            }
+                        },
+                    );
+                });
             }
         }
         ui.add_space(16.0);

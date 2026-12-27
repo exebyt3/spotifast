@@ -227,8 +227,7 @@ async fn run() -> Result<()> {
             prompt
         };
         let selection =
-            interaction::request(&session, &proxy, &words, Some(&current), replies, suggested)
-                .await?;
+            interaction::request(&session, &proxy, &words, &current, replies, suggested).await?;
         println!(
             "Confirmed new DJ request: {} tracks. {}",
             selection.answer.track_uris().len(),

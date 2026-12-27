@@ -74,42 +74,55 @@ impl Worker {
         });
     }
 
-    /// Keep the current programme playing until the DJ has delivered a new set.
+    /// An existing DJ programme can keep playing while a request is pending.
     /// A request is never retried, even when its acknowledgement is lost.
     pub(super) fn ask_dj(&mut self, prompt: String, serial: u64, suggested: bool) {
         self.cancel_dj_request();
-        let generation = self.load_generation;
         let Some(engine) = self.engine.as_ref().filter(|engine| {
             super::same_account(&engine.session().username(), self.api.account().as_ref())
         }) else {
             self.emit(Event::DjAnswer {
                 serial,
-                generation,
+                generation: self.load_generation,
                 result: Err("Spotify DJ: reconnect the built-in player.".into()),
             });
             return;
         };
         let session = engine.session().clone();
-        let current = engine.cluster().fresh();
+        let mut active = engine.confirmed_dj();
         let replies = engine.dj_replies();
+        // A prompt sent to ordinary playback can return OK without a reply.
+        // Open DJ paused and wait for Spotify to confirm registration instead.
+        if active.borrow().is_none() && self.dj.is_none() {
+            self.start_dj(false);
+        }
+        let generation = self.load_generation;
         let proxy = self.engine_config.proxy.clone();
         let events = self.events.clone();
         let waker = self.waker.clone();
         self.dj_request = Some(tokio::spawn(async move {
-            let result = tokio::time::timeout(
-                std::time::Duration::from_secs(45),
-                dj::interaction::request(
-                    &session,
-                    &proxy,
-                    &prompt,
-                    current.as_ref(),
-                    replies,
-                    suggested,
-                ),
-            )
-            .await
-            .map_err(|_| "Spotify DJ: request timed out.".to_owned())
-            .and_then(|result| result.map(Box::new).map_err(|error| error.to_string()));
+            let result = async {
+                let current = tokio::time::timeout(
+                    std::time::Duration::from_secs(25),
+                    active.wait_for(Option::is_some),
+                )
+                .await
+                .map_err(|_| "Spotify DJ: player did not become ready.")?
+                .map_err(|_| "Spotify DJ: player disconnected.")?
+                .clone()
+                .ok_or("Spotify DJ: no active device.")?;
+                tokio::time::timeout(
+                    std::time::Duration::from_secs(45),
+                    dj::interaction::request(
+                        &session, &proxy, &prompt, &current, replies, suggested,
+                    ),
+                )
+                .await
+                .map_err(|_| "Spotify DJ: request timed out.")?
+                .map(Box::new)
+                .map_err(|error| error.to_string())
+            }
+            .await;
             let _ = events.send(Event::DjAnswer {
                 serial,
                 generation,

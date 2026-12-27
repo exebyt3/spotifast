@@ -1099,6 +1099,10 @@ impl Engine {
         Ok(())
     }
 
+    pub(crate) fn confirmed_dj(&self) -> tokio::sync::watch::Receiver<Option<Cluster>> {
+        self.spirc.watch_dj()
+    }
+
     pub(crate) fn dj_replies(
         &self,
     ) -> tokio::sync::broadcast::Receiver<librespot_protocol::context::Context> {

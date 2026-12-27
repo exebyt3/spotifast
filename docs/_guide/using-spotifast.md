@@ -43,9 +43,13 @@ be rate-limited. If a refresh fails, cards already on screen remain available;
 **Retry** is shown when the first load fails. DJ has its own sidebar entry instead.
 
 **DJ** needs an eligible Spotify account and the built-in player. Click
-the blue ring beside Lyrics or the DJ name in the library to start. Click
-again to change the set. Text requests are not supported. Next skips
-one song. The cover and player bar still pause and resume. DJ follows the
+the blue ring beside Lyrics to open DJ requests. Type what you want to hear
+and press Enter, or choose one of Spotify's suggestions. If DJ isn't active,
+the player prepares it on pause before sending your words. Only a new set
+from Spotify starts playing. A failed request stays visible for retry.
+
+**Let DJ pick** and the DJ name in the library start the regular show.
+Click again to change the set. Next skips one song. The cover and player bar still pause and resume. DJ follows the
 order Spotify sends, without shuffle, repeat or spoken commentary. It keeps
 requesting new sets even with autoplay off. If Spotify stops supplying sets,
 playback stops rather than switching to a station based on the last song.

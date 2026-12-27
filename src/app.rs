@@ -11257,6 +11257,11 @@ impl App {
                 .finish(Reply::Failed("Spotify DJ: no tracks".into()));
             return;
         };
+        for track in selection.details {
+            if let Some(id) = track.uri.strip_prefix("spotify:track:") {
+                self.track_cache.entry(id.to_owned()).or_insert(track);
+            }
+        }
         self.dj_chat.finish(Reply::Answer {
             text: selection.text,
             tracks,

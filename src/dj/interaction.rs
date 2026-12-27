@@ -18,6 +18,7 @@ const MANAGER: &str = "https://exp.wg.spotify.com/dj-interaction-manager/spotify
 pub struct Selection {
     pub text: String,
     pub answer: Answer,
+    pub(crate) details: Vec<crate::api::models::Track>,
 }
 
 /// ResolveInteractiveContextRequest, spotify.dj.interactionmanager.v0.
@@ -197,7 +198,11 @@ fn response(mut context: Context, previous: &HashSet<String>) -> Option<Selectio
     if answer.segments.is_empty() {
         return None;
     }
-    Some(Selection { text, answer })
+    Some(Selection {
+        text,
+        answer,
+        details: Vec::new(),
+    })
 }
 
 pub async fn programme(session: &Session) -> Result<Context> {
@@ -214,18 +219,33 @@ pub async fn request(
     session: &Session,
     proxy: &ProxyConfig,
     prompt: &str,
-    current: Option<&Cluster>,
+    current: &Cluster,
     mut replies: broadcast::Receiver<Context>,
     suggested: bool,
 ) -> Result<Selection> {
+    ensure!(
+        current.active_device_id == session.device_id()
+            && current.player_state.context_uri == super::URI
+            && current.player_state.track.metadata.contains_key("segment")
+            && crate::connect_state::current_uri(current).is_some(),
+        "Spotify DJ: inactive context"
+    );
     let body = encode(
         prompt,
         suggested,
         &session.session_id(),
         session.device_id(),
-        current,
+        Some(current),
     )?;
-    let previous = requests(&programme(session).await?);
+    let mut previous = requests(&programme(session).await?);
+    // Connect can carry the last answer even after Lexicon has dropped it.
+    for track in
+        std::iter::once(&*current.player_state.track).chain(&current.player_state.next_tracks)
+    {
+        if let Some(id) = track.metadata.get("idj_request_id") {
+            previous.insert(id.clone());
+        }
+    }
     let bytes = post(session, proxy, "ResolveInteractiveContext", body).await?;
     acknowledge(&bytes)?;
     let wait = async {
@@ -258,7 +278,7 @@ pub async fn request(
     let mut selection = tokio::time::timeout(Duration::from_secs(30), wait)
         .await
         .context("Spotify DJ: no new request set received.")??;
-    selection.answer.recording_ids(session).await;
+    selection.details = selection.answer.recording_ids(session).await;
     Ok(selection)
 }
 

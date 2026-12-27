@@ -201,6 +201,7 @@ impl Answer {
                 matches!(
                     key.as_str(),
                     "segment"
+                        | "idj_request_id"
                         | "source.components"
                         | "source.seed_artist_uri"
                         | "decision_id"
@@ -227,7 +228,7 @@ impl Answer {
         }
     }
 
-    async fn recording_ids(&mut self, session: &Session) {
+    async fn recording_ids(&mut self, session: &Session) -> Vec<Track> {
         let mut queue = Queue {
             queue: self
                 .segments
@@ -243,7 +244,7 @@ impl Answer {
             ..Default::default()
         };
         if queue.queue.is_empty() {
-            return;
+            return Vec::new();
         }
         // A missing catalogue answer must not block a playable DJ segment.
         if tokio::time::timeout(
@@ -253,15 +254,20 @@ impl Answer {
         .await
         .is_err()
         {
-            return;
+            return Vec::new();
         }
+        let mut details = Vec::new();
         for item in queue.queue {
-            if let PlayableItem::Track(track) = item
-                && let Some(code) = track.external_ids.isrc.filter(|s| !s.is_empty())
-            {
-                self.isrcs.insert(track.uri, code);
+            if let PlayableItem::Track(track) = item {
+                if let Some(code) = track.external_ids.isrc.as_ref().filter(|s| !s.is_empty()) {
+                    self.isrcs.insert(track.uri.clone(), code.clone());
+                }
+                if !track.name.is_empty() {
+                    details.push(track);
+                }
             }
         }
+        details
     }
 }
 

@@ -136,7 +136,8 @@ clients. Spotifast uses its session for:
   songs are greyed out and left out of what plays from that playlist.
 - **Spotify DJ** in this fork uses Spotify's private Lexicon session, not
   the empty playlist or the Web API. Only Spotify decides the themes and
-  music. Availability and responses vary by account and can change. Voice
+  music. Typed requests and suggestions use the private DJ Interaction
+  Manager. Availability and responses vary by account and can change. Voice
   requests, narration and DJ-specific audio transitions are not implemented.
 - **Radio and autoplay** through Spotify's context resolver: stations seeded
   by a song, playlist, album, or artist. Each resolution is a fresh mix of 50
