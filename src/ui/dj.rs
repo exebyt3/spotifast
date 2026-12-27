@@ -64,7 +64,7 @@ pub(super) fn button(app: &mut App, ui: &mut Ui) {
     response.on_hover_text(tip);
 }
 
-pub(super) fn side_panel(app: &mut App, ui: &mut Ui) {
+pub(crate) fn side_panel(app: &mut App, ui: &mut Ui) {
     let palette = app.palette;
     let fit = super::yielding_panel(
         ui,
@@ -140,6 +140,7 @@ fn choose_set() -> Action {
 
 fn header(app: &mut App, ui: &mut Ui) {
     let p = app.palette;
+    let width = ui.available_width();
     egui::Sides::new().shrink_left().show(
         ui,
         |ui| {
@@ -168,6 +169,18 @@ fn header(app: &mut App, ui: &mut Ui) {
             };
             if theme::icon_button(ui, Icon::Trash, 16.0, p.secondary, p.text, &clear).clicked() {
                 app.actions.push(Action::ClearDjChat);
+            }
+            // Keep the fresh-set action reachable even below a long answer.
+            if !app.dj_chat.waiting() {
+                let label = gettext(app.locale, "Let DJ pick");
+                let play = if theme::soft_button_width(ui, &label) + 145.0 <= width {
+                    theme::soft_button(ui, &p, Some(Icon::PlayFilled), &label, false)
+                } else {
+                    theme::icon_button(ui, Icon::PlayFilled, 16.0, p.secondary, p.text, &label)
+                };
+                if play.clicked() {
+                    app.actions.push(choose_set());
+                }
             }
         },
     );
@@ -210,7 +223,7 @@ fn welcome(app: &mut App, ui: &mut Ui, height: f32, motion: &Motion) {
     let room = height - list_height - title.size().y - 85.0;
     let diameter = (room * 0.52).clamp(54.0, 108.0);
     let spare = (room - diameter).max(0.0);
-    ui.add_space(spare * if ideas.is_empty() { 0.40 } else { 0.42 });
+    ui.add_space(spare * 0.42);
     let (art, _) = ui.allocate_exact_size(vec2(width, diameter), Sense::hover());
     mark::draw(ui, art.center(), diameter * 0.4, motion);
     ui.add_space(12.0);
@@ -419,43 +432,27 @@ fn messages(app: &mut App, ui: &mut Ui, motion: &Motion) {
     if let Some(action) = play {
         app.actions.push(action);
     }
-    if app.dj_chat.waiting() {
-        return;
-    }
-    if let Some(turn) = app.dj_chat.turns.back() {
+    if let Some(turn) = app.dj_chat.turns.back()
+        && matches!(turn.reply, Reply::Failed(_) | Reply::Cancelled)
+        && !turn.prompt.is_empty()
+    {
         ui.add_space(12.0);
-        ui.horizontal_wrapped(|ui| {
-            ui.spacing_mut().item_spacing.y = 6.0;
-            if !matches!(turn.reply, Reply::Answer { .. })
-                && !turn.prompt.is_empty()
-                && theme::soft_button(
-                    ui,
-                    &p,
-                    Some(Icon::Refresh),
-                    &gettext(locale, "Try again"),
-                    false,
-                )
-                .clicked()
-            {
-                app.actions.push(Action::AskDj {
-                    prompt: turn.prompt.clone(),
-                    suggested: false,
-                });
-            }
-            if theme::soft_button(
-                ui,
-                &p,
-                Some(Icon::PlayFilled),
-                &gettext(locale, "Let DJ pick"),
-                false,
-            )
-            .clicked()
-            {
-                app.actions.push(choose_set());
-            }
-        });
+        if theme::soft_button(
+            ui,
+            &p,
+            Some(Icon::Refresh),
+            &gettext(locale, "Try again"),
+            false,
+        )
+        .clicked()
+        {
+            app.actions.push(Action::AskDj {
+                prompt: turn.prompt.clone(),
+                suggested: false,
+            });
+        }
     }
-    ui.add_space(6.0);
+    ui.add_space(4.0);
 }
 
 fn reply_text(ui: &mut Ui, message: &str, color: Color32) {

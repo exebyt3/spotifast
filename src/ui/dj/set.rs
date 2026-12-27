@@ -172,13 +172,22 @@ fn song(app: &App, ui: &mut Ui, now: Option<&NowPlaying>, uri: &str, index: usiz
     let right = row.right_center() - vec2(22.0, 0.0);
     let left = art.right() + 10.0;
     let width = (right.x - left - 22.0).max(1.0);
+    let active_ink = if ui.visuals().dark_mode {
+        p.accent
+    } else {
+        p.accent.lerp_to_gamma(p.text, 0.38)
+    };
     let mut truncated = false;
     for (text, offset, font, color) in [
         (
             &title,
             if artist.is_empty() { 0.0 } else { -9.0 },
             theme::semibold(14.0),
-            if current.is_some() { p.accent } else { p.text },
+            if current.is_some() {
+                active_ink
+            } else {
+                p.text
+            },
         ),
         (&artist, 10.0, theme::regular(12.5), p.secondary),
     ] {
@@ -204,7 +213,11 @@ fn song(app: &App, ui: &mut Ui, now: Option<&NowPlaying>, uri: &str, index: usiz
         ui.painter().circle_filled(
             right,
             14.0,
-            if current.is_some() { p.accent } else { p.text },
+            if current.is_some() {
+                active_ink
+            } else {
+                p.text
+            },
         );
         if current.is_some() {
             p.on_accent
