@@ -1101,6 +1101,96 @@ fn place_skin(source: &std::path::Path, folder: &std::path::Path) -> std::io::Re
     written.map(|()| name)
 }
 
+#[cfg(feature = "demo")]
+fn demo_dj(app: &mut App, surface: &str) {
+    use crate::dj::chat::Reply;
+
+    app.show_queue_panel = false;
+    app.dj_chat = Default::default();
+    app.dj_chat.open = true;
+    if surface == "dj" {
+        return;
+    }
+
+    let (ideas, first, follow_up, error) = if app.locale == crate::i18n::Locale::Russian {
+        (
+            [
+                "Тихий джаз для завтрака",
+                "Что-нибудь в духе Bonobo",
+                "Электроника для ночной поездки за город с мягким басом и без резких переходов",
+            ],
+            (
+                "Музыку для работы без слов",
+                "Начнём с мягкого ритма, чтобы было проще сосредоточиться.",
+            ),
+            (
+                "Чуть бодрее",
+                "Добавим баса. Первым будет Rosewood от Bonobo, а следом послушаем Khruangbin и Nils Frahm.",
+            ),
+            "DJ не ответил вовремя. Попробуй ещё раз.",
+        )
+    } else {
+        (
+            [
+                "Soft jazz for breakfast",
+                "Something like Bonobo",
+                "Electronic music for a late-night drive out of town, with warm bass and smooth transitions",
+            ],
+            (
+                "Instrumental music for work",
+                "Let's start with a gentle beat to help you focus.",
+            ),
+            (
+                "A bit more energy",
+                "Let's turn up the bass. First up is Rosewood by Bonobo, followed by Khruangbin and Nils Frahm.",
+            ),
+            "DJ took too long to respond. Try again.",
+        )
+    };
+    if surface == "dj-ideas" {
+        app.dj_chat.suggestions = ideas.map(String::from).into();
+        return;
+    }
+
+    // populate() already cached the songs and queued Rosewood followed by
+    // tracks 1–12. Only the latest set should contain the playing song.
+    play_here(app);
+    app.local.connected = true;
+    app.local.playback = crate::player::Playback::Playing;
+    app.winamp.tap.push(&demo_sound(), 1.0);
+    if let Some(remote) = &mut app.remote {
+        remote.state.context = Some(Context {
+            uri: crate::dj::URI.into(),
+            kind: "playlist".into(),
+        });
+        remote.state.shuffle_state = false;
+    }
+    let tracks = |start: usize| {
+        (start..start + 7)
+            .filter_map(|index| app.track_cache.get(&format!("trk{index}")))
+            .map(|song| song.uri.clone())
+            .collect()
+    };
+    let history = surface == "dj-history";
+    app.dj_chat.start(first.0);
+    app.dj_chat.finish(Reply::Answer {
+        text: first.1.into(),
+        tracks: tracks(if history { 7 } else { 0 }),
+    });
+    if surface == "dj-chat" {
+        return;
+    }
+    app.dj_chat.start(follow_up.0);
+    if history {
+        app.dj_chat.finish(Reply::Answer {
+            text: follow_up.1.into(),
+            tracks: tracks(0),
+        });
+    } else if surface == "dj-error" {
+        app.dj_chat.finish(Reply::Failed(error.into()));
+    }
+}
+
 /// Select sample pages and UI states for deterministic, unauthenticated demos.
 /// The By You fixtures cover owned rows and an intentionally unmatched search.
 #[cfg(feature = "demo")]
@@ -1369,9 +1459,8 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.library.filter = "No matching playlist".into();
             }
             "queue" => app.show_queue_panel = true,
-            "dj" => {
-                app.show_queue_panel = false;
-                app.dj_chat.open = true;
+            "dj" | "dj-ideas" | "dj-chat" | "dj-history" | "dj-wait" | "dj-error" => {
+                demo_dj(app, surface);
             }
             "friends" => {
                 app.show_friends_panel = true;
@@ -2430,6 +2519,63 @@ mod tests {
             repeat: false,
             modifiers,
         }
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn dj_demo_answers_use_cached_tracks_and_the_playing_song() {
+        use crate::dj::chat::Reply;
+        let (_, mut app) = accessible_app("dj-sets");
+        for (scene, count) in [("dj-chat", 1), ("dj-history", 2)] {
+            apply_flags(&mut app, None, Some(scene));
+            let now = app.now_playing().unwrap();
+            assert!(now.local && now.playing);
+            assert_eq!(now.title, "Rosewood");
+            assert_eq!(app.dj_chat.turns.len(), count);
+            for (index, turn) in app.dj_chat.turns.iter().enumerate() {
+                let Reply::Answer { text, tracks } = &turn.reply else {
+                    panic!("expected a DJ set");
+                };
+                assert!(!turn.prompt.is_empty() && !text.is_empty());
+                assert_eq!(tracks.len(), 7);
+                assert_eq!(tracks[0] == now.uri, index + 1 == count);
+                for uri in tracks {
+                    let id = uri.strip_prefix("spotify:track:").unwrap();
+                    let song = &app.track_cache[id];
+                    assert!(!song.name.is_empty() && !song.artist_names().is_empty());
+                    assert!(song.image(80).is_some());
+                }
+            }
+        }
+        app.backend.shutdown();
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn dj_demo_scenes_reset_the_conversation_and_localize_sample_copy() {
+        use crate::dj::chat::Reply;
+        use crate::i18n::Locale;
+        let (_, mut app) = accessible_app("dj-states");
+        for locale in [Locale::English, Locale::Russian] {
+            app.locale = locale;
+            apply_flags(&mut app, None, Some("dj-ideas"));
+            let ideas = &app.dj_chat.suggestions;
+            assert_eq!(ideas.len(), 3);
+            assert!(ideas.iter().any(|idea| idea.chars().count() > 60));
+            assert_eq!(ideas[0].is_ascii(), locale == Locale::English);
+            assert!(app.dj_chat.turns.is_empty());
+            apply_flags(&mut app, None, Some("dj-wait"));
+            assert!(app.dj_chat.waiting());
+            assert_eq!(app.dj_chat.turns.len(), 2);
+            apply_flags(&mut app, None, Some("dj-error"));
+            let last = app.dj_chat.turns.back().unwrap();
+            assert_eq!(last.prompt.is_ascii(), locale == Locale::English);
+            assert!(matches!(&last.reply, Reply::Failed(error) if !error.is_empty()));
+            apply_flags(&mut app, None, Some("dj"));
+            assert!(app.dj_chat.open && app.dj_chat.turns.is_empty());
+            assert!(app.dj_chat.suggestions.is_empty());
+        }
+        app.backend.shutdown();
     }
 
     #[test]

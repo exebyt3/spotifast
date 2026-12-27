@@ -581,6 +581,10 @@ pub(crate) fn run() -> eframe::Result<()> {
     #[cfg(feature = "demo")]
     if demo {
         spotifast::demo::populate(&mut app);
+        // Sample conversations are staged in the language of the screenshot.
+        if let Some(locale) = cli.demo_language {
+            app.locale = locale;
+        }
         spotifast::demo::apply_flags(&mut app, cli.demo_page.as_deref(), cli.demo_show.as_deref());
         if let Some(feed) = &cli.demo_update_feed {
             match fastframe_update::Source::local(feed) {
