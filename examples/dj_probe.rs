@@ -13,6 +13,10 @@ async fn read(session: &Session) -> Result<Vec<ContextTrack>> {
     let bytes = session.spclient().get_lexicon_page(ROOT).await?;
     if bytes.trim_ascii_start().starts_with(b"{") {
         let data: serde_json::Value = serde_json::from_slice(&bytes)?;
+        describe(
+            "context",
+            &serde_json::from_value(data["metadata"].clone()).unwrap_or_default(),
+        );
         let mut rows = Vec::new();
         for page in data["pages"].as_array().into_iter().flatten() {
             for track in page["tracks"].as_array().into_iter().flatten() {
@@ -25,11 +29,36 @@ async fn read(session: &Session) -> Result<Vec<ContextTrack>> {
         }
         return Ok(rows);
     }
-    Ok(Context::parse_from_bytes(&bytes)?
-        .pages
-        .into_iter()
-        .flat_map(|p| p.tracks)
-        .collect())
+    let ctx = Context::parse_from_bytes(&bytes)?;
+    describe("context", &ctx.metadata);
+    Ok(ctx.pages.into_iter().flat_map(|p| p.tracks).collect())
+}
+fn describe(kind: &str, metadata: &std::collections::HashMap<String, String>) {
+    println!("{kind} keys={:?}", metadata.keys().collect::<BTreeSet<_>>());
+    for key in [
+        "segment",
+        "agentic_product_type",
+        "interactivity_response",
+        "narration.intro.ssml",
+        "narration.welcome.ssml",
+        "lexicon_set_type",
+        "station_title",
+        "station_subtitle",
+    ] {
+        if let Some(value) = metadata.get(key) {
+            println!("{key}: {value:.300}");
+        }
+    }
+}
+fn describe_rows(rows: &[ContextTrack]) {
+    let mut last = None;
+    for row in rows {
+        let current = row.metadata.get("segment");
+        if current != last || row.metadata.contains_key("narration.intro.ssml") || last.is_none() {
+            describe("segment", &row.metadata)
+        }
+        last = current;
+    }
 }
 fn main() -> Result<()> {
     let Some(prompt) = std::env::args().nth(1) else {
@@ -61,6 +90,7 @@ fn main() -> Result<()> {
                 before.len(),
                 known.len()
             );
+            describe_rows(&before);
             if prompt == "--read" {
                 return Ok(());
             }
@@ -70,6 +100,14 @@ fn main() -> Result<()> {
                 out.write_string(1, &prompt)?;
                 out.write_string(2, &session.session_id())?;
                 out.write_string(3, session.device_id())?;
+                if std::env::args().nth(2).as_deref() == Some("current")
+                    && let Some(track) = before.last()
+                {
+                    if let Some(seg) = track.metadata.get("segment") {
+                        out.write_string(4, seg)?;
+                    }
+                    out.write_string(7, track.uri())?;
+                }
                 out.write_enum(8, 2)?;
                 out.flush()?;
             }
@@ -96,7 +134,7 @@ fn main() -> Result<()> {
             }
             println!("DJ status={status:.64} message={info:.160}");
             ensure!(status == "OK", "DJ did not accept the request");
-            for n in 1..=15 {
+            for n in 1..=5 {
                 tokio::time::sleep(Duration::from_secs(2)).await;
                 let after = read(&session).await?;
                 let rows: Vec<_> = after
@@ -114,6 +152,9 @@ fn main() -> Result<()> {
                         after.len(),
                         rows.len()
                     )
+                }
+                if n == 1 || n == 5 {
+                    describe_rows(&after);
                 }
                 if let Some(first) = rows.first() {
                     println!(
