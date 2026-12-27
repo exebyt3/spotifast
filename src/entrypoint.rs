@@ -581,6 +581,10 @@ pub(crate) fn run() -> eframe::Result<()> {
     #[cfg(feature = "demo")]
     if demo {
         spotifast::demo::populate(&mut app);
+        if let Some(locale) = cli.demo_language {
+            app.settings.language = spotifast::settings::LanguageChoice::Locale(locale);
+            app.locale = locale;
+        }
         spotifast::demo::apply_flags(&mut app, cli.demo_page.as_deref(), cli.demo_show.as_deref());
         if let Some(feed) = &cli.demo_update_feed {
             match fastframe_update::Source::local(feed) {
@@ -597,10 +601,6 @@ pub(crate) fn run() -> eframe::Result<()> {
                     .extend(["--demo-data".into(), base.to_string_lossy().into_owned()]);
             }
             app.actions.push(spotifast::model::Action::CheckForUpdates);
-        }
-        if let Some(locale) = cli.demo_language {
-            app.settings.language = spotifast::settings::LanguageChoice::Locale(locale);
-            app.locale = locale;
         }
     }
     #[cfg(feature = "demo")]

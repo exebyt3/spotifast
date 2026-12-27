@@ -14267,7 +14267,9 @@ impl App {
                 }
             }
             Action::ToggleDjPanel => {
-                self.dj_chat.open = !self.dj_chat.open;
+                let hidden = self.immersive() || self.lyrics_fullscreen.is_some();
+                self.leave_lyrics_fullscreen(ctx);
+                self.dj_chat.open = hidden || !self.dj_chat.open;
                 self.dj_chat.focus = self.dj_chat.open;
                 if self.dj_chat.open {
                     self.show_queue_panel = false;
@@ -14276,11 +14278,9 @@ impl App {
                 }
             }
             Action::ClearDjChat => {
-                self.dj_chat = crate::dj::chat::Chat {
-                    open: true,
-                    focus: true,
-                    ..Default::default()
-                };
+                self.dj_chat = Default::default();
+                self.dj_chat.open = true;
+                self.dj_chat.focus = true;
             }
             Action::ToggleFriendsPanel => {
                 self.show_friends_panel = !self.show_friends_panel;
@@ -38288,6 +38288,9 @@ mod tests {
     fn dj_requests_play_the_latest_playlist_and_never_undo_a_manual_choice() {
         let ctx = egui::Context::default();
         let mut app = headless_app();
+        app.apply(Action::SetLyricsFullscreen(true), &ctx);
+        app.apply(Action::ToggleDjPanel, &ctx);
+        assert!(app.dj_chat.open && !app.show_lyrics_panel && app.lyrics_fullscreen.is_none());
         let send = |app: &mut App, prompt: &str| {
             app.apply(Action::AskDj(prompt.to_owned()), &ctx);
             app.play_search_serial

@@ -87,10 +87,15 @@ impl Mood {
 
         // A named style, activity or artist starts a new search. Only short
         // adjustments and requests for another playlist borrow the last one.
-        if mood.terms.is_empty() {
+        let add_bass = refine && mood.terms == ["bass"];
+        if mood.terms.is_empty() || add_bass {
             mood.vibe = mood.vibe.or(opposite);
             if refine && let Some(previous) = previous {
                 mood.terms.clone_from(&previous.terms);
+                if add_bass && !mood.terms.iter().any(|term| term == "bass") {
+                    mood.terms.truncate(MAX_TERMS - 1);
+                    mood.terms.push("bass".into());
+                }
                 mood.vibe = mood.vibe.or(previous.vibe);
                 mood.vocals = mood.vocals.or(previous.vocals);
             }
@@ -113,7 +118,7 @@ const FILLER: &str = "а и или но бы в во с со из на мне я
     подбери найди хочу хочется можно пожалуйста послушать слушать под для чтобы только очень слишком
     немного чуть чуть-чуть теперь сейчас что-то что-нибудь что нибудь чего-нибудь чего-то такое такой так
     же подобное похожее похожую похожий как стиле духе типа музыку музыки музыка трек треки песни песен песню
-    плейлист подборку настроение настроения по вайбу вайб фон фоном похожие надо нужно такого таком похожего
+    плейлист подборку настроение настроения по вайбу вайб фон фоном похожие надо нужно такого таком похожего у меня сегодня
     i i'd want please can could you play find put on some something like for me a bit little similar
     of to listen music playlist songs tracks mood vibes with and but too very just now this that kind stuff feel sounding";
 
@@ -128,12 +133,15 @@ const KEYWORDS: &[(&str, &str)] = &[
         "upbeat",
         "бодр пободр энерг поэнерг драйв весел повесел быстр побыстр кача заряж",
     ),
-    ("sad", "груст погруст печаль попечаль меланхол тоск"),
+    ("sad", "груст погруст печаль попечаль меланхол тоск депресс"),
     ("dark", "мрач помрач темн потемн"),
     ("romantic", "романти"),
     ("instrumental", "инструментал"),
     ("vocal", "вокал слов текст пения голос"),
-    ("focus", "работ учеб сосредоточ концентраци фокус"),
+    (
+        "focus",
+        "работ учеб сосредоточ концентраци фокус программирован кодинг",
+    ),
     ("sleep", "заснуть уснуть засып"),
     ("workout", "трениров спортзал"),
     ("running", "бег пробеж"),
@@ -145,6 +153,9 @@ const KEYWORDS: &[(&str, &str)] = &[
     ("bass", "баса басом басов"),
     ("rock", "рок"),
     ("rap", "рэп репа"),
+    ("russian", "русск отечествен"),
+    ("heavy", "тяжел потяжел жестк пожест"),
+    ("metal", "метал"),
     ("electronic", "электрон"),
     ("classical", "классик классич"),
     ("lofi", "лофи лоуфай лоу-фай"),
@@ -155,7 +166,9 @@ fn keyword(word: &str) -> &str {
         "lyrics" | "words" | "singing" | "vocals" => "vocal",
         "instrumentals" => "instrumental",
         "зал" | "зала" | "зале" => "workout",
-        "сна" | "сном" | "спать" => "sleep",
+        "сна" | "сон" | "сном" | "спать" => "sleep",
+        "90-х" | "90х" | "девяностых" => "90s",
+        "инди-рок" => "indie rock",
         "инди" => "indie",
         "бас" => "bass",
         _ => KEYWORDS
@@ -174,6 +187,7 @@ fn vibe(word: &str) -> Option<(&'static str, &'static str)> {
         "sad" | "sadder" | "melancholy" => ("sad", "happy"),
         "happy" | "happier" => ("happy", "sad"),
         "dark" | "darker" => ("dark", "happy"),
+        "heavy" | "heavier" => ("heavy", "soft"),
         _ => return None,
     })
 }
@@ -199,6 +213,8 @@ mod tests {
             ("для ночной поездки", "night drive"),
             ("не грустное, а бодрый джаз", "upbeat jazz"),
             ("рок без рэпа", "rock"),
+            ("включи русский рэп", "russian rap"),
+            ("рок 90-х", "rock 90s"),
             ("no vocals", "instrumental"),
             ("без слов и вокала", "instrumental"),
             ("not too sad", "happy"),
@@ -222,6 +238,11 @@ mod tests {
             ("more like Daft Punk", "daft punk"),
             ("without lyrics", "daft punk instrumental"),
             ("The Weeknd", "the weeknd"),
+            ("бодрое в дорогу", "upbeat drive"),
+            ("больше баса", "upbeat drive bass"),
+            ("без баса", "upbeat drive"),
+            ("рок", "rock"),
+            ("потяжелее", "heavy rock"),
         ] {
             previous = Mood::parse(text, previous.as_ref());
             assert_eq!(previous.as_ref().unwrap().query(), query, "{text}");
