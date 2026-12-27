@@ -2578,6 +2578,124 @@ mod tests {
         app.backend.shutdown();
     }
 
+    #[cfg(feature = "demo")]
+    #[test]
+    fn dj_set_covers_control_playback_and_show_more_songs() {
+        let (ctx, mut app) = accessible_app("dj-controls");
+        crate::motion::apply(&ctx, true);
+        app.backend.set_offline(true);
+        apply_flags(&mut app, None, Some("dj-chat"));
+        let panel = crate::ui::dj::side_panel;
+        let draw = |app: &mut App| view_frame(&ctx, app, vec![], panel);
+        draw(&mut app);
+        let labels = draw(&mut app);
+        assert!(!labels.iter().any(|(s, _)| s == "Tides"));
+        let expand = sidebar_text(&labels, &format!("+ {}", app.locale.song_count(4)));
+        let click = |app: &mut App, at| {
+            app.actions.clear();
+            view_frame(
+                &ctx,
+                app,
+                pointer_click(at, egui::PointerButton::Primary),
+                panel,
+            );
+        };
+        click(&mut app, expand.center());
+        let expanded = draw(&mut app);
+        assert!(expanded.iter().any(|(s, _)| s == "Tides"));
+        assert!(expanded.iter().any(|(s, _)| s == "Show less"));
+        let cover = |name| sidebar_text(&expanded, name).left_center() - egui::vec2(30.0, 0.0);
+        click(&mut app, cover("Rosewood"));
+        assert!(matches!(app.actions.as_slice(), [Action::TogglePlay]));
+        click(&mut app, cover("Tides"));
+        assert!(
+            matches!(app.actions.as_slice(), [Action::PlayFromRow { context: RowContext::Queue, uri, index: 2 }] if uri == "spotify:track:trk3")
+        );
+        app.dj_chat.start("A different set");
+        let choice = app.actions.pop().unwrap();
+        app.apply(choice, &ctx);
+        assert!(!app.dj_chat.waiting());
+        app.backend.shutdown();
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn dj_previous_answer_plays_its_own_list_even_when_songs_overlap() {
+        let (ctx, mut app) = accessible_app("dj-history");
+        crate::motion::apply(&ctx, true);
+        apply_flags(&mut app, None, Some("dj-history"));
+        let panel = crate::ui::dj::side_panel;
+        let crate::dj::chat::Reply::Answer { tracks, .. } = &mut app.dj_chat.turns[0].reply else {
+            panic!("fixture")
+        };
+        tracks[1] = "spotify:track:trk0".into();
+        let expected = tracks.clone();
+        view_frame(&ctx, &mut app, vec![], panel);
+        let labels = view_frame(&ctx, &mut app, vec![], panel);
+        let old = sidebar_text(&labels, "Rosewood");
+        app.actions.clear();
+        view_frame(
+            &ctx,
+            &mut app,
+            pointer_click(old.center(), egui::PointerButton::Primary),
+            panel,
+        );
+        assert!(
+            matches!(app.actions.as_slice(), [Action::PlayUris { uris, index: 1 }] if uris == &expected)
+        );
+        app.backend.shutdown();
+    }
+
+    #[cfg(feature = "demo")]
+    #[test]
+    fn dj_suggestions_keep_their_full_request_in_a_narrow_panel() {
+        use egui::accesskit::{Action as Access, Role};
+        let (ctx, mut app) = accessible_app("dj-narrow-ideas");
+        crate::motion::apply(&ctx, true);
+        app.settings.queue_width = crate::theme::SIDE_PANEL_MIN_WIDTH;
+        apply_flags(&mut app, None, Some("dj-ideas"));
+        let long = "Long title ".repeat(17);
+        app.dj_chat.suggestions[0] = long.clone();
+        let panel = crate::ui::dj::side_panel;
+        let mut frame = |events| {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(860.0, 600.0),
+                    )),
+                    events,
+                    ..Default::default()
+                },
+                |ui| panel(&mut app, ui),
+            );
+            output.textures_delta.clear();
+            output.platform_output.accesskit_update.unwrap()
+        };
+        frame(vec![]);
+        let tree = frame(vec![]);
+        let prompt = accessible_node(&tree, &long, Role::Button);
+        let rect = tree
+            .nodes
+            .iter()
+            .find(|(id, _)| *id == prompt)
+            .unwrap()
+            .1
+            .bounds()
+            .unwrap();
+        assert!(
+            rect.x0 >= 580.0 && rect.x1 <= 860.0 && rect.y1 < 550.0,
+            "{rect:?}"
+        );
+        frame(vec![accessible_action(prompt, Access::Click, None)]);
+        assert!(
+            app.actions
+                .iter()
+                .any(|a| matches!(a, Action::AskDj { prompt, suggested: true } if prompt == &long))
+        );
+        app.backend.shutdown();
+    }
+
     #[test]
     fn dj_button_focuses_the_chat_and_enter_sends_a_request() {
         use egui::accesskit::{Action, Role};

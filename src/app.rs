@@ -13612,7 +13612,12 @@ impl App {
                     let request = PlayRequest::tracks(uris).starting_at_index(index);
                     self.play_request(request, false);
                 }
-                RowContext::Queue => self.play_queue_item(index as usize, uri),
+                RowContext::Queue => {
+                    // A live skip, like starting a different list, takes precedence
+                    // over an outstanding DJ request.
+                    self.supersede_play_search();
+                    self.play_queue_item(index as usize, uri);
+                }
                 RowContext::View {
                     uris, context_uri, ..
                 } => {

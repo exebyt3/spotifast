@@ -23,6 +23,7 @@ pub(super) fn show(
     let expanded = ui
         .data(|data| data.get_temp::<bool>(id))
         .unwrap_or_default();
+    let current = now.and_then(|song| tracks.iter().position(|uri| *uri == song.uri));
     let mut selected = None;
     Frame::new()
         .fill(p.surface)
@@ -32,8 +33,8 @@ pub(super) fn show(
             ui.spacing_mut().item_spacing.y = 0.0;
             let count = if expanded { tracks.len() } else { PREVIEW };
             for (index, uri) in tracks.iter().enumerate().take(count) {
-                if song(app, ui, now, uri, index) {
-                    selected = Some(play(app, tracks, index, now));
+                if song(app, ui, now.filter(|_| current == Some(index)), uri, index) {
+                    selected = Some(play(app, tracks, index, current));
                 }
             }
             if tracks.len() <= PREVIEW {
@@ -83,19 +84,31 @@ pub(super) fn show(
 
 // A live skip should keep both the DJ cursor and the remaining queue. Past
 // answers instead play the original set, starting at the selected occurrence.
-fn play(app: &App, tracks: &[String], index: usize, now: Option<&NowPlaying>) -> Action {
+fn play(app: &App, tracks: &[String], index: usize, current: Option<usize>) -> Action {
     let uri = &tracks[index];
-    if now.is_some_and(|song| song.uri == *uri) {
+    if current == Some(index) {
         return Action::TogglePlay;
     }
-    if app.playing_context_uri().as_deref() == Some(super::URI)
+    if let Some(at) = current
+        && index > at
+        && app.playing_context_uri().as_deref() == Some(super::URI)
         && let Some(queue) = app.queue.get()
-        && let Some(song) = now
         && queue
             .currently_playing
             .as_ref()
-            .is_some_and(|current| current.uri() == song.uri)
-        && let Some(position) = queue.queue.iter().position(|item| item.uri() == uri)
+            .is_some_and(|current| current.uri() == tracks[at])
+        && let Some(position) = queue
+            .queue
+            .iter()
+            .enumerate()
+            .filter(|(_, item)| item.uri() == uri)
+            .nth(
+                tracks[at + 1..index]
+                    .iter()
+                    .filter(|entry| *entry == uri)
+                    .count(),
+            )
+            .map(|(position, _)| position)
     {
         return Action::PlayFromRow {
             context: RowContext::Queue,
@@ -114,9 +127,6 @@ fn song(app: &App, ui: &mut Ui, now: Option<&NowPlaying>, uri: &str, index: usiz
     let current = now.filter(|song| song.uri == uri);
     let playing = current.is_some_and(|song| song.playing);
     let (row, response) = ui.allocate_exact_size(vec2(ui.available_width(), 56.0), Sense::click());
-    if !ui.is_rect_visible(row) {
-        return false;
-    }
     let (title, artist, image) = if let Some(song) = current.filter(|song| !song.title.is_empty()) {
         (
             song.title.clone(),
@@ -141,6 +151,10 @@ fn song(app: &App, ui: &mut Ui, now: Option<&NowPlaying>, uri: &str, index: usiz
             format!("{verb}: {title}, {artist}"),
         )
     });
+    theme::focus_ring(ui, &response);
+    if !ui.is_rect_visible(row) {
+        return false;
+    }
     let hovered = response.hovered() || response.has_focus();
     if hovered {
         ui.painter().rect_filled(row, 8, p.surface_hover);
@@ -211,7 +225,6 @@ fn song(app: &App, ui: &mut Ui, now: Option<&NowPlaying>, uri: &str, index: usiz
         15.0,
         color,
     );
-    theme::focus_ring(ui, &response);
     let clicked = response.clicked() && !response.double_clicked();
     if truncated {
         response.on_hover_text(format!("{title}\n{artist}"));

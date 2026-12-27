@@ -96,7 +96,6 @@ pub(super) fn side_panel(app: &mut App, ui: &mut Ui) {
             egui::ScrollArea::vertical()
                 .id_salt(("dj-conversation", empty))
                 .auto_shrink([false, false])
-                .stick_to_bottom(!empty)
                 .max_height(height)
                 .show(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
@@ -104,6 +103,20 @@ pub(super) fn side_panel(app: &mut App, ui: &mut Ui) {
                         welcome(app, ui, height, &motion);
                     } else {
                         messages(app, ui, &motion);
+                        // Follow new replies, not the extra rows of an expanded set.
+                        let key = ui.scope_id().with("last-turn");
+                        let end = key.with((
+                            app.dj_chat.turns.len(),
+                            app.dj_chat.waiting(),
+                            app.dj_chat.turns.back().map(|t| &t.prompt),
+                        ));
+                        if ui.data(|d| d.get_temp::<egui::Id>(key)) != Some(end) {
+                            ui.data_mut(|d| d.insert_temp(key, end));
+                            ui.scroll_to_rect(
+                                Rect::from_min_size(ui.cursor().min, Vec2::ZERO),
+                                Some(Align::Max),
+                            );
+                        }
                     }
                 });
             ui.add_space(10.0);
@@ -201,7 +214,8 @@ fn welcome(app: &mut App, ui: &mut Ui, height: f32, motion: &Motion) {
     let (art, _) = ui.allocate_exact_size(vec2(width, diameter), Sense::hover());
     mark::draw(ui, art.center(), diameter * 0.4, motion);
     ui.add_space(12.0);
-    let (line, _) = ui.allocate_exact_size(vec2(width, title.size().y), Sense::hover());
+    let (line, label) = ui.allocate_exact_size(vec2(width, title.size().y), Sense::hover());
+    label.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, title.text()));
     let bounds = Rect::from_center_size(line.center(), title.size());
     ui.painter()
         .galley(bidi::galley_pos(bounds, &title), title, p.text);
@@ -256,7 +270,7 @@ fn welcome(app: &mut App, ui: &mut Ui, height: f32, motion: &Motion) {
             .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, prompt.as_str()));
         let hovered = response.hovered() || response.has_focus();
         let mut painter = ui.painter().clone();
-        painter.set_opacity(reveal);
+        painter.multiply_opacity(reveal);
         let shifted = rect.translate(vec2(0.0, 6.0 * (1.0 - reveal)));
         painter.rect_filled(
             shifted,
@@ -290,6 +304,13 @@ fn messages(app: &mut App, ui: &mut Ui, motion: &Motion) {
     let p = app.palette;
     let locale = app.locale;
     let now = app.now_playing();
+    // A track may occur in multiple DJ answers. Only the most recent
+    // matching set owns the pause control and can consume the live queue.
+    let active = now.as_ref().and_then(|song| {
+        app.dj_chat.turns.iter().rposition(
+            |t| matches!(&t.reply, Reply::Answer { tracks, .. } if tracks.contains(&song.uri)),
+        )
+    });
     let mut play = None;
     for (index, turn) in app.dj_chat.turns.iter().enumerate() {
         let latest = index + 1 == app.dj_chat.turns.len();
@@ -306,10 +327,11 @@ fn messages(app: &mut App, ui: &mut Ui, motion: &Motion) {
             usize::MAX,
             None,
         );
-        let (line, _) = ui.allocate_exact_size(
+        let (line, request) = ui.allocate_exact_size(
             vec2(ui.available_width(), text.size().y + 20.0),
             Sense::hover(),
         );
+        request.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &turn.prompt));
         let prompt = Rect::from_min_max(
             pos2(line.right() - text.size().x - 26.0, line.top()),
             line.max,
@@ -319,7 +341,8 @@ fn messages(app: &mut App, ui: &mut Ui, motion: &Motion) {
         ui.painter()
             .galley(bidi::galley_pos(body, &text), text, p.text);
         ui.add_space(18.0);
-        let (line, _) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::hover());
+        let (line, status) =
+            ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::hover());
         let idle = Motion::default();
         mark::draw(
             ui,
@@ -338,12 +361,16 @@ fn messages(app: &mut App, ui: &mut Ui, motion: &Motion) {
         );
         match &turn.reply {
             Reply::Waiting => {
+                let waiting = gettext(locale, "Waiting for DJ…");
+                status.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::Role::Label, true, waiting.as_ref())
+                });
                 bidi::paint_line(
                     ui.painter(),
                     title.right() + 10.0,
                     line.right(),
                     line.center().y,
-                    &gettext(locale, "Waiting for DJ…"),
+                    &waiting,
                     theme::regular(13.0),
                     p.secondary,
                 );
@@ -358,6 +385,9 @@ fn messages(app: &mut App, ui: &mut Ui, motion: &Motion) {
             }
             Reply::Answer { text, tracks } => {
                 let count = locale.song_count(tracks.len() as u32);
+                status.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::Role::Label, true, format!("DJ: {count}"))
+                });
                 bidi::paint_line(
                     ui.painter(),
                     title.right() + 10.0,
@@ -373,7 +403,12 @@ fn messages(app: &mut App, ui: &mut Ui, motion: &Motion) {
                 }
                 ui.add_space(13.0);
                 let chosen = ui.push_id((index, &turn.prompt), |ui| {
-                    set::show(app, ui, tracks, now.as_ref())
+                    set::show(
+                        app,
+                        ui,
+                        tracks,
+                        now.as_ref().filter(|_| active == Some(index)),
+                    )
                 });
                 if let Some(action) = chosen.inner {
                     play = Some(action);
