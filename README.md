@@ -25,11 +25,13 @@ framework behind a family of native desktop apps. It plays music through
 [Spotify Soloist](https://spotifast.rocks/soloist/) or the built-in
 [librespot](https://github.com/librespot-org/librespot) player, and has no browser engine.
 
-**DJ in this fork:** click the blue ring beside Lyrics or select DJ in the
-sidebar with the built-in player. Spotify supplies successive personalized
-sets. Click the ring again to change direction, or use Next for one track.
-Music only, no commentary or text requests. The button never searches for
-playlists.
+**DJ in this fork:** click the blue ring beside Lyrics. Type a request, choose
+one of Spotify's suggestions or select **Let DJ pick** for the usual show.
+The built-in player sends your words directly to Spotify DJ and plays its
+answer in order. Click a song in an answer to play it, the current song to
+pause or resume, or the count beneath the first three to see the rest.
+The ring follows local audio and the system's reduced motion preference.
+DJ requires an eligible Spotify account. Replies are text, not spoken audio.
 
 The interface includes complete
 [translations for all supported languages](docs/_reference/translating.md#languages-and-coverage).
