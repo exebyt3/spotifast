@@ -204,7 +204,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         app.show_lyrics_panel,
         width,
     );
-    if !app.settings.sidebar_visible {
+    if !super::library_visible(app, ui.ctx()) {
         window_controls.topbar_top = window_controls
             .topbar_top
             .max(super::linux_left_controls_inset(ui.ctx()));

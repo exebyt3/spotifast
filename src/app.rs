@@ -17226,6 +17226,36 @@ mod tests {
         )));
     }
 
+    #[test]
+    fn narrow_dj_restores_the_library_without_changing_its_preferences() {
+        let ctx = egui::Context::default();
+        let mut app = test_app("dj-narrow");
+        app.attach(&ctx);
+        crate::demo::populate(&mut app);
+        app.settings.sidebar_visible = true;
+        let width = app.settings.sidebar_width;
+        app.apply(Action::ToggleDjPanel, &ctx);
+        let input = || egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(860.0, 600.0),
+            )),
+            ..Default::default()
+        };
+        let _ = ctx.run_ui(input(), |ui| app.frame_ui(ui));
+        let panel =
+            |id| egui::containers::panel::PanelState::load(&ctx, crate::ui::root_panel_id(id));
+        assert!(panel("sidebar").is_none());
+        let dj = panel("dj-panel").unwrap().size().x;
+        assert!(dj + crate::ui::topbar::least_width(&ctx) <= 860.5);
+        app.apply(Action::ToggleDjPanel, &ctx);
+        let _ = ctx.run_ui(input(), |ui| app.frame_ui(ui));
+        assert!(panel("sidebar").is_some());
+        assert!(app.settings.sidebar_visible);
+        assert_eq!(width, app.settings.sidebar_width);
+        app.backend.shutdown();
+    }
+
     /// Full-screen lyrics show no sidebar or side panel, so the window stops
     /// asking for their room while they are up: a portrait screen narrower
     /// than that room must still hold the full-screen window (#783). The

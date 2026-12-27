@@ -97,7 +97,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     if app.lyrics_fullscreen.is_some() {
         lyrics::fullscreen(app, ui);
     } else {
-        if app.settings.sidebar_visible {
+        if library_visible(app, ctx) {
             sidebar::show(app, ui);
         }
         if app.show_queue_panel {
@@ -122,6 +122,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     toasts(app, ctx, theme::PLAYER_BAR_HEIGHT + 16.0);
     caption_buttons(ui, &app.palette, app.locale);
     fastframe_titlebar::resize(ui);
+}
+
+/// Tiled windows may not honour the requested minimum width. Let DJ
+/// temporarily take the library's space rather than cover Search or move
+/// the window. Closing the chat restores it without touching its settings.
+fn library_visible(app: &App, ctx: &Context) -> bool {
+    app.settings.sidebar_visible
+        && (!app.dj_chat.open
+            || ctx.content_rect().width() >= main_min_width(topbar::least_width(ctx), true, true))
 }
 
 /// The main window's narrowest width with these panels open: their least
@@ -155,7 +164,7 @@ fn keep_room_for_panels(app: &App, ctx: &Context) {
     let panels = app.lyrics_fullscreen.is_none();
     let width = main_min_width(
         topbar::least_width(ctx),
-        panels && app.settings.sidebar_visible,
+        panels && app.settings.sidebar_visible && !app.dj_chat.open,
         panels
             && (app.show_queue_panel
                 || app.show_lyrics_panel
