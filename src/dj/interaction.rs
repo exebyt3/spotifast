@@ -1,6 +1,9 @@
 //! Spotify DJ Interaction Manager. A successful POST acknowledges the prompt,
 //! it does not carry the songs. Read the updated DJ programme separately.
+use librespot_protocol::{context::Context, context_track::ContextTrack};
+use std::collections::HashSet;
 use std::time::Duration;
+use tokio::sync::broadcast;
 
 use anyhow::{Context as _, Result, ensure};
 use librespot_core::Session;
@@ -10,7 +13,7 @@ use protobuf::{CodedInputStream, CodedOutputStream};
 use super::Answer;
 use crate::settings::ProxyConfig;
 
-const RESOLVE: &str = "https://exp.wg.spotify.com/dj-interaction-manager/spotify.dj.interactionmanager.v0.DJInteractionManagerService/ResolveInteractiveContext";
+const MANAGER: &str = "https://exp.wg.spotify.com/dj-interaction-manager/spotify.dj.interactionmanager.v0.DJInteractionManagerService";
 
 pub struct Selection {
     pub text: String,
@@ -64,7 +67,12 @@ fn acknowledge(bytes: &[u8]) -> Result<()> {
     Ok(())
 }
 
-async fn submit(session: &Session, proxy: &ProxyConfig, body: Vec<u8>) -> Result<()> {
+async fn post(
+    session: &Session,
+    proxy: &ProxyConfig,
+    method: &str,
+    body: Vec<u8>,
+) -> Result<Vec<u8>> {
     let client = crate::http::build_collection_client(proxy).map_err(anyhow::Error::msg)?;
     let login = session
         .login5()
@@ -72,7 +80,7 @@ async fn submit(session: &Session, proxy: &ProxyConfig, body: Vec<u8>) -> Result
         .await
         .context("Spotify DJ: sign in again")?;
     let mut response = client
-        .post(RESOLVE)
+        .post(format!("{MANAGER}/{method}"))
         .bearer_auth(&login.access_token)
         .header("client-token", session.spclient().client_token().await?)
         .header("Content-Type", "application/x-protobuf")
@@ -93,11 +101,48 @@ async fn submit(session: &Session, proxy: &ProxyConfig, body: Vec<u8>) -> Result
         );
         bytes.extend_from_slice(&chunk);
     }
-    acknowledge(&bytes)
+    Ok(bytes)
 }
 
-use librespot_protocol::{context::Context, context_track::ContextTrack};
-use std::collections::HashSet;
+/// The suggestions belong to the playback account and come directly from DJ.
+pub async fn suggestions(
+    session: &Session,
+    proxy: &ProxyConfig,
+    uri: Option<&str>,
+) -> Result<Vec<String>> {
+    let mut body = Vec::new();
+    {
+        let mut output = CodedOutputStream::vec(&mut body);
+        if let Some(uri) = uri {
+            output.write_string(3, uri)?;
+        } else {
+            output.write_bool(1, true)?;
+        }
+        output.flush()?;
+    }
+    let bytes = post(session, proxy, "GetSuggestedPrompts", body).await?;
+    let mut input = CodedInputStream::from_bytes(&bytes);
+    let mut prompts = Vec::new();
+    while let Some(tag) = input.read_raw_tag_or_eof()? {
+        if tag == 10 {
+            let prompt = input.read_string()?;
+            if !prompt.trim().is_empty() && prompt.chars().count() <= 200 {
+                prompts.push(prompt);
+            }
+        } else {
+            protobuf::rt::skip_field_for_tag(tag, &mut input)?;
+        }
+    }
+    Ok(prompts)
+}
+
+fn spoken(speech: &str) -> String {
+    crate::util::strip_html(speech)
+        .split_whitespace()
+        .filter(|s| *s != ".")
+        .collect::<Vec<_>>()
+        .join(" ")
+}
 
 // A fresh everyday DJ segment is not the answer to a text prompt. An
 // acknowledgement may even precede the regular segment *and* the requested one.
@@ -120,6 +165,13 @@ fn requests(context: &Context) -> HashSet<String> {
 }
 
 fn response(mut context: Context, previous: &HashSet<String>) -> Option<Selection> {
+    if context
+        .metadata
+        .get("interactivity_response")
+        .is_some_and(|phase| phase == "acknowledge")
+    {
+        return None;
+    }
     let mut ids = requests(&context);
     ids.retain(|id| !previous.contains(id));
     if ids.len() != 1 {
@@ -137,11 +189,7 @@ fn response(mut context: Context, previous: &HashSet<String>) -> Option<Selectio
                 .iter()
                 .find_map(|track| track.metadata.get("narration.intro.ssml"))
         {
-            text = crate::util::strip_html(speech)
-                .split_whitespace()
-                .filter(|s| *s != ".")
-                .collect::<Vec<_>>()
-                .join(" ");
+            text = spoken(speech);
         }
         answer.push(page);
     }
@@ -160,23 +208,50 @@ async fn programme(session: &Session) -> Result<Context> {
     super::decode_programme(&bytes)
 }
 
+/// Register the listener before posting: the first Play can arrive before HTTP returns.
 pub async fn request(
     session: &Session,
     proxy: &ProxyConfig,
     prompt: &str,
     current: Option<&Cluster>,
+    mut replies: broadcast::Receiver<Context>,
 ) -> Result<Selection> {
     let body = encode(prompt, &session.session_id(), session.device_id(), current)?;
     let previous = requests(&programme(session).await?);
-    submit(session, proxy, body).await?;
-    for delay in [1, 2, 2, 3, 4, 5, 6] {
-        tokio::time::sleep(Duration::from_secs(delay)).await;
-        if let Some(mut selection) = response(programme(session).await?, &previous) {
-            selection.answer.recording_ids(session).await;
-            return Ok(selection);
+    let bytes = post(session, proxy, "ResolveInteractiveContext", body).await?;
+    acknowledge(&bytes)?;
+    let wait = async {
+        let mut speech = String::new();
+        let mut delay = tokio::time::interval_at(
+            tokio::time::Instant::now() + Duration::from_secs(2),
+            Duration::from_secs(4),
+        );
+        delay.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+        loop {
+            let context = tokio::select! {
+                event=replies.recv()=>event.context("Spotify DJ: player disconnected")?,
+                // Some Connect versions only push the acknowledgement, then
+                // append idj_request_id rows to the existing Lexicon session.
+                _=delay.tick()=>programme(session).await?,
+            };
+            if context.metadata.contains_key("interactivity_response")
+                && let Some(s) = context.metadata.get("narration.welcome.ssml")
+            {
+                speech = spoken(s);
+            }
+            if let Some(mut selection) = response(context, &previous) {
+                if !speech.is_empty() {
+                    selection.text = speech;
+                }
+                return Ok::<_, anyhow::Error>(selection);
+            }
         }
-    }
-    anyhow::bail!("Spotify DJ: no new request set received.")
+    };
+    let mut selection = tokio::time::timeout(Duration::from_secs(30), wait)
+        .await
+        .context("Spotify DJ: no new request set received.")??;
+    selection.answer.recording_ids(session).await;
+    Ok(selection)
 }
 
 #[cfg(test)]

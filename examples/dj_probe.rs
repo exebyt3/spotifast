@@ -1,78 +1,30 @@
-//! Metadata-only Spotify DJ diagnostic. No audio engine.
-//! No message is sent without an explicit command-line argument.
-use anyhow::{Result, ensure};
-use librespot_core::{Session, SessionConfig, cache::Cache};
-use librespot_protocol::{context::Context, context_track::ContextTrack};
-use protobuf::Message;
-use spotifast::credentials::{Grant, Slot, Store};
-use std::collections::BTreeSet;
+//! Check the DJ metadata path without an audio engine. With --suggestions
+//! only fetch suggestions. A prompt requires an idle account and is never retried.
 use std::time::Duration;
-const ROOT: &str = "/lexicon-session-provider/context-resolve/v2/session?contextUri=spotify:playlist:37i9dQZF1EYkqdzj48dyYq";
-async fn read(session: &Session) -> Result<Vec<ContextTrack>> {
-    let bytes = session.spclient().get_lexicon_page(ROOT).await?;
-    if bytes.trim_ascii_start().starts_with(b"{") {
-        let data: serde_json::Value = serde_json::from_slice(&bytes)?;
-        describe(
-            "context",
-            &serde_json::from_value(data["metadata"].clone()).unwrap_or_default(),
-        );
-        let mut rows = Vec::new();
-        for page in data["pages"].as_array().into_iter().flatten() {
-            for track in page["tracks"].as_array().into_iter().flatten() {
-                rows.push(ContextTrack {
-                    uri: track["uri"].as_str().map(str::to_owned),
-                    metadata: serde_json::from_value(track["metadata"].clone()).unwrap_or_default(),
-                    ..Default::default()
-                });
-            }
-        }
-        return Ok(rows);
-    }
-    let ctx = Context::parse_from_bytes(&bytes)?;
-    describe("context", &ctx.metadata);
-    Ok(ctx.pages.into_iter().flat_map(|p| p.tracks).collect())
-}
-fn describe(kind: &str, metadata: &std::collections::HashMap<String, String>) {
-    println!("{kind} keys={:?}", metadata.keys().collect::<BTreeSet<_>>());
-    for key in [
-        "segment",
-        "agentic_product_type",
-        "interactivity_response",
-        "narration.intro.ssml",
-        "narration.welcome.ssml",
-        "lexicon_set_type",
-        "station_title",
-        "station_subtitle",
-    ] {
-        if let Some(value) = metadata.get(key) {
-            println!("{key}: {value:.300}");
-        }
-    }
-}
-fn describe_rows(rows: &[ContextTrack]) {
-    let mut last = None;
-    for row in rows {
-        let current = row.metadata.get("segment");
-        if current != last || row.metadata.contains_key("narration.intro.ssml") || last.is_none() {
-            describe("segment", &row.metadata)
-        }
-        last = current;
-    }
-}
+
+use anyhow::{Context as _, Result, ensure};
 use futures_util::StreamExt;
-use librespot_core::dealer::{
-    manager::{BoxedStream, Reply, RequestReply},
-    protocol::{Command, Message as DealerMessage},
+use librespot_core::{
+    Session, SessionConfig,
+    cache::Cache,
+    dealer::{
+        manager::{BoxedStream, Reply, RequestReply},
+        protocol::{Command, Message as DealerMessage},
+    },
 };
 use librespot_protocol::{
     connect::{Cluster, MemberType, PutStateReason, PutStateRequest},
+    context::Context,
     player::ProvidedTrack,
 };
-async fn register(
-    session: &Session,
-    track: &ContextTrack,
-    active: bool,
-) -> Result<BoxedStream<RequestReply>> {
+use protobuf::Message;
+use spotifast::{
+    credentials::{Grant, Slot, Store},
+    dj::{self, interaction},
+};
+use tokio::sync::broadcast;
+
+async fn register(session: &Session) -> Result<BoxedStream<RequestReply>> {
     let mut ids =
         session
             .dealer()
@@ -89,9 +41,13 @@ async fn register(
     session.dealer().start().await?;
     let id = tokio::time::timeout(Duration::from_secs(12), ids.next())
         .await?
-        .unwrap()?;
+        .context("No connection")??;
     ensure!(!id.is_empty());
     session.set_connection_id(&id);
+    Ok(commands)
+}
+
+async fn prepare(session: &Session) -> Result<Cluster> {
     let mut req = PutStateRequest::new();
     req.member_type = MemberType::CONNECT_STATE.into();
     req.put_state_reason = PutStateReason::NEW_DEVICE.into();
@@ -113,192 +69,116 @@ async fn register(
     caps.disable_volume = true;
     caps.needs_full_player_state = true;
     caps.supported_types = vec!["audio/track".into()];
-    let state = dev.player_state.mut_or_insert_default();
-    state.session_id = session.session_id();
-    state.context_uri = spotifast::dj::URI.into();
-    state.context_url = format!("hm:/{ROOT}");
-    state
-        .context_metadata
-        .insert("agentic_product_type".into(), "dj".into());
-    state
-        .context_metadata
-        .insert("lexicon_set_type".into(), "your_dj".into());
+    dev.player_state.mut_or_insert_default().session_id = session.session_id();
+    let bytes = session.spclient().put_connect_state_request(&req).await?;
+    let initial = Cluster::parse_from_bytes(&bytes)?;
+    ensure!(
+        initial.active_device_id.is_empty() || initial.active_device_id == session.device_id(),
+        "Another Spotify device is active. No prompt sent."
+    );
+    let answer = dj::read(session, None).await?;
+    let page = dj::Programme::default().accept(answer)?;
+    let context = dj::context(page);
+    let song = context.pages[0].tracks.first().context("No DJ set")?;
+    let state = req
+        .device
+        .mut_or_insert_default()
+        .player_state
+        .mut_or_insert_default();
+    state.context_uri = dj::URI.into();
+    state.context_url = context.url.clone().unwrap_or_default();
+    state.context_metadata = context.metadata.clone();
     state.track = Some(ProvidedTrack {
-        uri: track.uri().to_owned(),
-        metadata: track.metadata.clone(),
+        uri: song.uri().into(),
+        metadata: song.metadata.clone(),
         provider: "context".into(),
         ..Default::default()
     })
     .into();
     state.is_paused = true;
-    let initial = session.spclient().put_connect_state_request(&req).await?;
-    let cluster = Cluster::parse_from_bytes(&initial)?;
-    println!(
-        "Connect registered: {}. Active playback elsewhere: {}",
-        cluster.device.contains_key(session.device_id()),
-        cluster.player_state.is_playing && !cluster.player_state.is_paused
+    state.signals = vec!["prompt".into(), "jump".into()];
+    req.put_state_reason = PutStateReason::PLAYER_STATE_CHANGED.into();
+    req.is_active = true;
+    let bytes = session.spclient().put_connect_state_request(&req).await?;
+    let cluster = Cluster::parse_from_bytes(&bytes)?;
+    ensure!(
+        cluster.active_device_id == session.device_id(),
+        "No active test receiver. No prompt sent."
     );
-    if active && cluster.active_device_id.is_empty() {
-        req.put_state_reason = PutStateReason::PLAYER_STATE_CHANGED.into();
-        req.is_active = true;
-        let _ = session.spclient().put_connect_state_request(&req).await?;
-        println!("DJ context active, paused");
-    }
-    Ok(commands)
+    ensure!(
+        cluster.player_state.context_uri == dj::URI,
+        "No DJ context. No prompt sent."
+    );
+    println!("Test DJ connected, paused. No audio engine.");
+    Ok(cluster)
 }
-async fn listen(mut commands: BoxedStream<RequestReply>) {
+
+async fn listen(mut commands: BoxedStream<RequestReply>, sender: broadcast::Sender<Context>) {
     while let Some((request, reply)) = commands.next().await {
         let ctx = match request.command {
-            Command::Play(play) => {
-                println!("Got Play");
-                play.context
-            }
-            Command::UpdateContext(update) => {
-                println!("Got UpdateContext");
-                update.context
-            }
+            Command::Play(play) => play.context,
+            Command::UpdateContext(update) => update.context,
             _ => {
                 let _ = reply.send(Reply::Failure);
                 continue;
             }
         };
-        if ctx.uri() != spotifast::dj::URI {
+        if ctx.uri() != dj::URI {
             let _ = reply.send(Reply::Failure);
             continue;
         }
         let _ = reply.send(Reply::Success);
-        describe("pushed", &ctx.metadata);
-        let tracks = ctx
-            .pages
-            .into_iter()
-            .flat_map(|p| p.tracks)
-            .collect::<Vec<_>>();
         println!(
-            "Received {} context tracks, {} requested",
-            tracks.len(),
-            tracks
-                .iter()
-                .filter(|t| t.metadata.contains_key("idj_request_id"))
-                .count()
+            "DJ Connect response: {:?}, {} pages",
+            ctx.metadata.get("interactivity_response"),
+            ctx.pages.len()
         );
-        describe_rows(&tracks);
+        let _ = sender.send(ctx);
     }
 }
-fn main() -> Result<()> {
+
+async fn run() -> Result<()> {
     let Some(prompt) = std::env::args().nth(1) else {
         return Ok(());
     };
     let dirs = spotifast::paths::AppDirs::discover().dirs;
+    let store = Store::new(dirs);
+    let Some(Grant::Playback(grant)) = store.lease(Slot::Playback).load().await?.grant else {
+        anyhow::bail!("Enable playback in SpotiFast first")
+    };
     let cache = Cache::new::<&std::path::Path>(None, None, None, None)?.with_memory_credentials();
+    let session = Session::new(SessionConfig::default(), Some(cache));
+    session.connect(grant, false).await?;
+    let proxy = Default::default();
+    if prompt == "--suggestions" {
+        let ideas = interaction::suggestions(&session, &proxy, None).await?;
+        println!("{} Spotify DJ suggestions", ideas.len());
+        ensure!(!ideas.is_empty());
+        return Ok(());
+    }
+    let commands = register(&session).await?;
+    let (sender, replies) = broadcast::channel(8);
+    let listener = tokio::spawn(listen(commands, sender));
+    let result = tokio::time::timeout(Duration::from_secs(55), async {
+        let current = prepare(&session).await?;
+        let selection =
+            interaction::request(&session, &proxy, &prompt, Some(&current), replies).await?;
+        println!(
+            "Confirmed new DJ request: {} tracks. {}",
+            selection.answer.track_uris().len(),
+            selection.text
+        );
+        Ok::<(), anyhow::Error>(())
+    })
+    .await;
+    let _ = session.spclient().delete_connect_state_request().await;
+    listener.abort();
+    session.dealer().close().await;
+    result?
+}
+fn main() -> Result<()> {
     tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()?
-        .block_on(async {
-            let store = Store::new(dirs);
-            let Some(Grant::Playback(grant)) = store.lease(Slot::Playback).load().await?.grant
-            else {
-                anyhow::bail!("Enable playback in SpotiFast first")
-            };
-            let session = Session::new(SessionConfig::default(), Some(cache));
-            session.connect(grant, false).await?;
-            let before = read(&session).await?;
-            let known = before
-                .iter()
-                .filter_map(|t| t.metadata.get("idj_request_id").cloned())
-                .collect::<BTreeSet<_>>();
-            println!(
-                "Spotify DJ available. Baseline tracks={} requests={}",
-                before.len(),
-                known.len()
-            );
-            describe_rows(&before);
-            if prompt == "--read" {
-                return Ok(());
-            }
-            let commands = register(
-                &session,
-                before.last().unwrap(),
-                std::env::args().nth(2).as_deref() == Some("active"),
-            )
-            .await?;
-            let listener = tokio::spawn(listen(commands));
-            let res = async {
-                let mut cluster = Cluster::new();
-                cluster.active_device_id = session.device_id().into();
-                let track = before.last().unwrap();
-                let state = cluster.player_state.mut_or_insert_default();
-                state.context_uri = spotifast::dj::URI.into();
-                state.track = Some(ProvidedTrack {
-                    uri: track.uri().to_owned(),
-                    metadata: track.metadata.clone(),
-                    ..Default::default()
-                })
-                .into();
-                let current =
-                    (std::env::args().nth(2).as_deref() != Some("bare")).then_some(&cluster);
-                let selection = spotifast::dj::interaction::request(
-                    &session,
-                    &Default::default(),
-                    &prompt,
-                    current,
-                )
-                .await;
-                if let Ok(selection) = &selection {
-                    println!(
-                        "Confirmed DJ selection: {} tracks. {}",
-                        selection.answer.track_uris().len(),
-                        selection.text
-                    );
-                } else if let Err(error) = &selection {
-                    println!("Request failed: {error}");
-                }
-                for n in 1..=1 {
-                    let after = read(&session).await?;
-                    let rows: Vec<_> = after
-                        .iter()
-                        .filter(|t| {
-                            t.metadata
-                                .get("idj_request_id")
-                                .is_some_and(|id| !id.is_empty() && !known.contains(id))
-                        })
-                        .collect();
-                    if n == 1 || n % 5 == 0 {
-                        println!(
-                            "After {} s: {} total tracks, {} new requested rows",
-                            n * 2,
-                            after.len(),
-                            rows.len()
-                        )
-                    }
-                    if n == 1 || n == 5 {
-                        describe_rows(&after);
-                    }
-                    if let Some(first) = rows.first() {
-                        println!(
-                            "Fresh ID, {} requested tracks, metadata keys: {:?}",
-                            rows.len(),
-                            first.metadata.keys().collect::<BTreeSet<_>>()
-                        );
-                        for key in [
-                            "narration.intro.ssml",
-                            "narration.welcome.ssml",
-                            "station_title",
-                            "station_subtitle",
-                            "idj_prompt",
-                        ] {
-                            if let Some(text) = first.metadata.get(key) {
-                                println!("{key}: {text:.300}");
-                            }
-                        }
-                        return Ok(());
-                    }
-                }
-                anyhow::bail!("No fresh DJ segment")
-            }
-            .await;
-            let _ = session.spclient().delete_connect_state_request().await;
-            listener.abort();
-            session.dealer().close().await;
-            res
-        })
+        .block_on(run())
 }

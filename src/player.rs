@@ -1099,6 +1099,12 @@ impl Engine {
         Ok(())
     }
 
+    pub(crate) fn dj_replies(
+        &self,
+    ) -> tokio::sync::broadcast::Receiver<librespot_protocol::context::Context> {
+        self.spirc.dj_replies()
+    }
+
     pub(crate) fn dj_jump(&self, sender: &librespot_connect::StreamSender) -> Result<()> {
         self.spirc.jump_stream(sender)?;
         Ok(())

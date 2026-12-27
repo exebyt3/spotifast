@@ -68,13 +68,14 @@ impl Worker {
         };
         let session = engine.session().clone();
         let current = engine.cluster().fresh();
+        let replies = engine.dj_replies();
         let proxy = self.engine_config.proxy.clone();
         let events = self.events.clone();
         let waker = self.waker.clone();
         self.dj_request = Some(tokio::spawn(async move {
             let result = tokio::time::timeout(
                 std::time::Duration::from_secs(45),
-                dj::interaction::request(&session, &proxy, &prompt, current.as_ref()),
+                dj::interaction::request(&session, &proxy, &prompt, current.as_ref(), replies),
             )
             .await
             .map_err(|_| "Spotify DJ: request timed out.".to_owned())
