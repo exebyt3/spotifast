@@ -307,6 +307,13 @@ mod tests {
             .into(),
             ..Default::default()
         });
+        context
+            .metadata
+            .insert("interactivity_response".into(), "acknowledge".into());
+        assert!(response(context.clone(), &previous).is_none());
+        context
+            .metadata
+            .insert("interactivity_response".into(), "play".into());
         let bytes = context.write_to_bytes().unwrap();
         let selection =
             response(super::super::decode_programme(&bytes).unwrap(), &previous).unwrap();

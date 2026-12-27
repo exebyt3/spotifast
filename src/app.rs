@@ -38413,11 +38413,23 @@ mod tests {
         app.local.connected = true;
         app.apply(Action::ToggleDjPanel, &ctx);
         let words = "Джаз, пожалуйста — Miles Davis, 1959!";
-        app.apply(Action::AskDj(words.into()), &ctx);
+        app.apply(
+            Action::AskDj {
+                prompt: words.into(),
+                suggested: false,
+            },
+            &ctx,
+        );
         assert_eq!(app.dj_chat.turns[0].prompt, words);
         let serial = app.play_search_serial;
         assert!(app.dj_chat.waiting());
-        app.apply(Action::AskDj("second".into()), &ctx);
+        app.apply(
+            Action::AskDj {
+                prompt: "second".into(),
+                suggested: false,
+            },
+            &ctx,
+        );
         assert_eq!(app.dj_chat.turns.len(), 1);
         app.apply(
             Action::PlayContext {
@@ -38436,7 +38448,13 @@ mod tests {
             app.assumed_context.as_ref().unwrap().uri,
             "spotify:album:chosen"
         );
-        app.apply(Action::AskDj("next".into()), &ctx);
+        app.apply(
+            Action::AskDj {
+                prompt: "next".into(),
+                suggested: false,
+            },
+            &ctx,
+        );
         app.apply(Action::ClearDjChat, &ctx);
         assert!(app.dj_chat.turns.is_empty());
         app.backend.shutdown();
