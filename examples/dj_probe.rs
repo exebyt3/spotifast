@@ -59,6 +59,8 @@ async fn prepare(session: &Session) -> Result<Cluster> {
     info.device_type =
         protobuf::EnumOrUnknown::new(librespot_core::config::DeviceType::Computer.into());
     info.can_play = true;
+    info.spirc_version = librespot_core::version::SPOTIFY_SPIRC_VERSION.into();
+    info.device_software_version = librespot_core::version::SEMVER.into();
     let caps = info.capabilities.mut_or_insert_default();
     caps.can_be_player = true;
     caps.is_observable = true;
@@ -66,6 +68,9 @@ async fn prepare(session: &Session) -> Result<Cluster> {
     caps.command_acks = true;
     caps.supports_command_request = true;
     caps.supports_dj = true;
+    caps.supports_gzip_pushes = true;
+    caps.supports_playlist_v2 = true;
+    caps.gaia_eq_connect_id = true;
     caps.disable_volume = true;
     caps.needs_full_player_state = true;
     caps.supported_types = vec!["audio/track".into()];
@@ -76,10 +81,38 @@ async fn prepare(session: &Session) -> Result<Cluster> {
         initial.active_device_id.is_empty() || initial.active_device_id == session.device_id(),
         "Another Spotify device is active. No prompt sent."
     );
-    let answer = dj::read(session, None).await?;
-    let page = dj::Programme::default().accept(answer)?;
-    let context = dj::context(page);
-    let song = context.pages[0].tracks.first().context("No DJ set")?;
+    let mut show = dj::Programme::default();
+    let context = loop {
+        let answer = dj::read(session, show.cursor.path()).await?;
+        let page = show.accept(answer)?;
+        println!(
+            "DJ page: {} tracks, continuation: {}",
+            page.tracks.len(),
+            show.cursor.path().is_some()
+        );
+        if !page.tracks.is_empty() {
+            break dj::context(page);
+        }
+        if show.cursor.path().is_none() {
+            // Some sessions only return songs for ordinary resolution.
+            let existing = interaction::programme(session).await?;
+            if existing.pages.iter().any(|page| !page.tracks.is_empty()) {
+                break existing;
+            }
+        }
+    };
+    let song = context
+        .pages
+        .iter()
+        .flat_map(|p| &p.tracks)
+        .rev()
+        .find(|t| t.uri().starts_with("spotify:track:"))
+        .context("No DJ set")?;
+    println!(
+        "Active track has segment: {}. Interactivity enabled: {:?}",
+        song.metadata.contains_key("segment"),
+        context.metadata.get("dj.interactivity_enabled")
+    );
     let state = req
         .device
         .mut_or_insert_default()
@@ -95,9 +128,17 @@ async fn prepare(session: &Session) -> Result<Cluster> {
         ..Default::default()
     })
     .into();
+    // Connect's Paused state has both flags set; see ConnectState::set_status.
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)?
+        .as_millis() as u64;
+    state.is_playing = true;
+    state.timestamp = now as i64;
     state.is_paused = true;
     state.signals = vec!["prompt".into(), "jump".into()];
     req.put_state_reason = PutStateReason::PLAYER_STATE_CHANGED.into();
+    req.client_side_timestamp = now;
+    req.started_playing_at = now;
     req.is_active = true;
     let bytes = session.spclient().put_connect_state_request(&req).await?;
     let cluster = Cluster::parse_from_bytes(&bytes)?;
@@ -109,7 +150,12 @@ async fn prepare(session: &Session) -> Result<Cluster> {
         cluster.player_state.context_uri == dj::URI,
         "No DJ context. No prompt sent."
     );
-    println!("Test DJ connected, paused. No audio engine.");
+    println!(
+        "Test DJ connected, paused. No audio engine. Session matches: {}, segment reported: {}",
+        cluster.player_state.session_id == session.session_id(),
+        cluster.player_state.track.metadata.contains_key("segment")
+    );
+    tokio::time::sleep(Duration::from_secs(2)).await;
     Ok(cluster)
 }
 
@@ -119,11 +165,16 @@ async fn listen(mut commands: BoxedStream<RequestReply>, sender: broadcast::Send
             Command::Play(play) => play.context,
             Command::UpdateContext(update) => update.context,
             _ => {
+                println!("Other Connect command");
                 let _ = reply.send(Reply::Failure);
                 continue;
             }
         };
         if ctx.uri() != dj::URI {
+            println!(
+                "Other context, interactive: {}",
+                ctx.metadata.contains_key("interactivity_response")
+            );
             let _ = reply.send(Reply::Failure);
             continue;
         }
@@ -161,8 +212,23 @@ async fn run() -> Result<()> {
     let listener = tokio::spawn(listen(commands, sender));
     let result = tokio::time::timeout(Duration::from_secs(55), async {
         let current = prepare(&session).await?;
+        let suggested = prompt == "--first-suggestion";
+        let words = if suggested {
+            interaction::suggestions(
+                &session,
+                &proxy,
+                Some(current.player_state.track.uri.as_str()),
+            )
+            .await?
+            .into_iter()
+            .next()
+            .context("No suggestions")?
+        } else {
+            prompt
+        };
         let selection =
-            interaction::request(&session, &proxy, &prompt, Some(&current), replies, false).await?;
+            interaction::request(&session, &proxy, &words, Some(&current), replies, suggested)
+                .await?;
         println!(
             "Confirmed new DJ request: {} tracks. {}",
             selection.answer.track_uris().len(),

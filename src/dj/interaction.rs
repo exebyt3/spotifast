@@ -200,7 +200,7 @@ fn response(mut context: Context, previous: &HashSet<String>) -> Option<Selectio
     Some(Selection { text, answer })
 }
 
-async fn programme(session: &Session) -> Result<Context> {
+pub async fn programme(session: &Session) -> Result<Context> {
     let bytes = session
         .spclient()
         .get_lexicon_page(&super::context_path())
