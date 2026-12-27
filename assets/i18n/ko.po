@@ -4773,18 +4773,6 @@ msgstr "지금 어떤 음악을 듣고 싶으세요?"
 msgid "Let DJ pick"
 msgstr "DJ에게 맡기기"
 
-#: src/ui/dj.rs:200
-msgid "Focus without vocals"
-msgstr "집중할 때 듣는 가사 없는 음악"
-
-#: src/ui/dj.rs:201
-msgid "Upbeat indie rock"
-msgstr "신나는 인디 록"
-
-#: src/ui/dj.rs:202
-msgid "Night drive"
-msgstr "밤 드라이브"
-
 #: src/ui/dj.rs:276
 msgid "Waiting for DJ…"
 msgstr "DJ의 응답을 기다리는 중…"
@@ -4792,18 +4780,6 @@ msgstr "DJ의 응답을 기다리는 중…"
 #: src/ui/dj.rs:279
 msgid "Request cancelled."
 msgstr "요청이 취소됐어요."
-
-#: src/ui/dj.rs:330
-msgid "More like this"
-msgstr "이런 곡 더 들려줘"
-
-#: src/ui/dj.rs:331
-msgid "Calmer"
-msgstr "더 차분하게"
-
-#: src/ui/dj.rs:332
-msgid "More energy"
-msgstr "더 신나게"
 
 #: src/ui/dj.rs:425
 msgid "Ask for some music"

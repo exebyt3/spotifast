@@ -4863,18 +4863,6 @@ msgstr "Ne dinlemek istersin?"
 msgid "Let DJ pick"
 msgstr "DJ seçsin"
 
-#: src/ui/dj.rs:200
-msgid "Focus without vocals"
-msgstr "Odaklanmak için sözsüz müzik"
-
-#: src/ui/dj.rs:201
-msgid "Upbeat indie rock"
-msgstr "Hareketli indie rock"
-
-#: src/ui/dj.rs:202
-msgid "Night drive"
-msgstr "Gece sürüşü"
-
 #: src/ui/dj.rs:276
 msgid "Waiting for DJ…"
 msgstr "DJ yanıtı bekleniyor…"
@@ -4882,18 +4870,6 @@ msgstr "DJ yanıtı bekleniyor…"
 #: src/ui/dj.rs:279
 msgid "Request cancelled."
 msgstr "İstek iptal edildi."
-
-#: src/ui/dj.rs:330
-msgid "More like this"
-msgstr "Bunun gibi daha fazla çal"
-
-#: src/ui/dj.rs:331
-msgid "Calmer"
-msgstr "Daha sakin"
-
-#: src/ui/dj.rs:332
-msgid "More energy"
-msgstr "Daha enerjik"
 
 #: src/ui/dj.rs:425
 msgid "Ask for some music"

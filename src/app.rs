@@ -3248,6 +3248,11 @@ impl App {
                     config,
                     result,
                 } => self.handle_proxy_applied(request, config, result),
+                Event::DjSuggestions { serial, prompts } => {
+                    if serial == self.play_search_serial && self.dj_chat.turns.is_empty() {
+                        self.dj_chat.suggestions = prompts;
+                    }
+                }
                 Event::DjAnswer {
                     serial,
                     generation,
@@ -13513,7 +13518,7 @@ impl App {
                     serial: self.play_search_serial,
                 });
             }
-            Action::AskDj(prompt) => {
+            Action::AskDj { prompt, suggested } => {
                 if self.dj_chat.waiting() {
                     return;
                 }
@@ -13531,6 +13536,7 @@ impl App {
                     ));
                 } else {
                     self.backend.send(Command::AskDj {
+                        suggested,
                         prompt,
                         serial: self.play_search_serial,
                     });
@@ -14342,6 +14348,10 @@ impl App {
                 self.dj_chat.open = hidden || !self.dj_chat.open;
                 self.dj_chat.focus = self.dj_chat.open;
                 if self.dj_chat.open {
+                    if self.dj_chat.turns.is_empty() && self.dj_chat.suggestions.is_empty() {
+                        self.backend
+                            .send(Command::DjSuggestions(self.play_search_serial));
+                    }
                     self.show_queue_panel = false;
                     self.show_lyrics_panel = false;
                     self.show_friends_panel = false;
@@ -14351,7 +14361,11 @@ impl App {
                 if self.dj_chat.waiting() {
                     self.supersede_play_search();
                 }
-                self.dj_chat = Default::default();
+                let suggestions = std::mem::take(&mut self.dj_chat.suggestions);
+                self.dj_chat = crate::dj::chat::Chat {
+                    suggestions,
+                    ..Default::default()
+                };
                 self.dj_chat.open = true;
                 self.dj_chat.focus = true;
             }

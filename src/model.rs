@@ -1394,7 +1394,10 @@ pub enum Action {
     /// Show or hide what friends are listening to, in the right panel.
     ToggleFriendsPanel,
     ToggleDjPanel,
-    AskDj(String),
+    AskDj {
+        prompt: String,
+        suggested: bool,
+    },
     ClearDjChat,
     SetLyricsFullscreen(bool),
     LyricsLineShown(Option<usize>),

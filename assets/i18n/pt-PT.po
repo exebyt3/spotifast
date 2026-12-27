@@ -4895,18 +4895,6 @@ msgstr "O que te apetece ouvir?"
 msgid "Let DJ pick"
 msgstr "Deixar o DJ escolher"
 
-#: src/ui/dj.rs:200
-msgid "Focus without vocals"
-msgstr "Concentração sem vozes"
-
-#: src/ui/dj.rs:201
-msgid "Upbeat indie rock"
-msgstr "Indie rock animado"
-
-#: src/ui/dj.rs:202
-msgid "Night drive"
-msgstr "Conduzir à noite"
-
 #: src/ui/dj.rs:276
 msgid "Waiting for DJ…"
 msgstr "A aguardar a resposta do DJ…"
@@ -4914,18 +4902,6 @@ msgstr "A aguardar a resposta do DJ…"
 #: src/ui/dj.rs:279
 msgid "Request cancelled."
 msgstr "Pedido cancelado."
-
-#: src/ui/dj.rs:330
-msgid "More like this"
-msgstr "Mais deste género"
-
-#: src/ui/dj.rs:331
-msgid "Calmer"
-msgstr "Mais calma"
-
-#: src/ui/dj.rs:332
-msgid "More energy"
-msgstr "Mais energia"
 
 #: src/ui/dj.rs:425
 msgid "Ask for some music"

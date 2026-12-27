@@ -4904,18 +4904,6 @@ msgstr "Что включить?"
 msgid "Let DJ pick"
 msgstr "Пусть DJ выберет"
 
-#: src/ui/dj.rs:200
-msgid "Focus without vocals"
-msgstr "Для работы без слов"
-
-#: src/ui/dj.rs:201
-msgid "Upbeat indie rock"
-msgstr "Бодрый инди-рок"
-
-#: src/ui/dj.rs:202
-msgid "Night drive"
-msgstr "Ночная поездка"
-
 #: src/ui/dj.rs:276
 msgid "Waiting for DJ…"
 msgstr "Ждём ответа DJ…"
@@ -4923,18 +4911,6 @@ msgstr "Ждём ответа DJ…"
 #: src/ui/dj.rs:279
 msgid "Request cancelled."
 msgstr "Запрос отменён."
-
-#: src/ui/dj.rs:330
-msgid "More like this"
-msgstr "Ещё в том же духе"
-
-#: src/ui/dj.rs:331
-msgid "Calmer"
-msgstr "Спокойнее"
-
-#: src/ui/dj.rs:332
-msgid "More energy"
-msgstr "Больше энергии"
 
 #: src/ui/dj.rs:425
 msgid "Ask for some music"

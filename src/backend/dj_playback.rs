@@ -51,9 +51,32 @@ impl Worker {
         }
     }
 
+    pub(super) fn dj_suggestions(&self, serial: u64) {
+        let Some(engine) = self.engine.as_ref().filter(|engine| {
+            super::same_account(&engine.session().username(), self.api.account().as_ref())
+        }) else {
+            return;
+        };
+        let session = engine.session().clone();
+        let proxy = self.engine_config.proxy.clone();
+        let events = self.events.clone();
+        let waker = self.waker.clone();
+        let current = engine.cluster().fresh();
+        tokio::spawn(async move {
+            let uri = current.as_ref().and_then(crate::connect_state::current_uri);
+            let request = dj::interaction::suggestions(&session, &proxy, uri);
+            if let Ok(Ok(prompts)) =
+                tokio::time::timeout(std::time::Duration::from_secs(8), request).await
+            {
+                let _ = events.send(Event::DjSuggestions { serial, prompts });
+                waker.wake();
+            }
+        });
+    }
+
     /// Keep the current programme playing until the DJ has delivered a new set.
     /// A request is never retried, even when its acknowledgement is lost.
-    pub(super) fn ask_dj(&mut self, prompt: String, serial: u64) {
+    pub(super) fn ask_dj(&mut self, prompt: String, serial: u64, suggested: bool) {
         self.cancel_dj_request();
         let generation = self.load_generation;
         let Some(engine) = self.engine.as_ref().filter(|engine| {
@@ -75,7 +98,14 @@ impl Worker {
         self.dj_request = Some(tokio::spawn(async move {
             let result = tokio::time::timeout(
                 std::time::Duration::from_secs(45),
-                dj::interaction::request(&session, &proxy, &prompt, current.as_ref(), replies),
+                dj::interaction::request(
+                    &session,
+                    &proxy,
+                    &prompt,
+                    current.as_ref(),
+                    replies,
+                    suggested,
+                ),
             )
             .await
             .map_err(|_| "Spotify DJ: request timed out.".to_owned())

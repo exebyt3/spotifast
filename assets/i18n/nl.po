@@ -4887,18 +4887,6 @@ msgstr "Waar heb je zin in?"
 msgid "Let DJ pick"
 msgstr "Laat DJ kiezen"
 
-#: src/ui/dj.rs:200
-msgid "Focus without vocals"
-msgstr "Focus zonder zang"
-
-#: src/ui/dj.rs:201
-msgid "Upbeat indie rock"
-msgstr "Vrolijke indierock"
-
-#: src/ui/dj.rs:202
-msgid "Night drive"
-msgstr "Nachtelijke autorit"
-
 #: src/ui/dj.rs:276
 msgid "Waiting for DJ…"
 msgstr "Wachten op de DJ…"
@@ -4906,18 +4894,6 @@ msgstr "Wachten op de DJ…"
 #: src/ui/dj.rs:279
 msgid "Request cancelled."
 msgstr "Verzoek geannuleerd."
-
-#: src/ui/dj.rs:330
-msgid "More like this"
-msgstr "Meer zoals dit"
-
-#: src/ui/dj.rs:331
-msgid "Calmer"
-msgstr "Rustiger"
-
-#: src/ui/dj.rs:332
-msgid "More energy"
-msgstr "Meer energie"
 
 #: src/ui/dj.rs:425
 msgid "Ask for some music"

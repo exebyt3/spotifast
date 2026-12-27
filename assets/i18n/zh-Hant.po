@@ -4680,18 +4680,6 @@ msgstr "現在想聽什麼？"
 msgid "Let DJ pick"
 msgstr "讓 DJ 來選"
 
-#: src/ui/dj.rs:200
-msgid "Focus without vocals"
-msgstr "專注時聽的純音樂"
-
-#: src/ui/dj.rs:201
-msgid "Upbeat indie rock"
-msgstr "輕快獨立搖滾"
-
-#: src/ui/dj.rs:202
-msgid "Night drive"
-msgstr "夜間兜風"
-
 #: src/ui/dj.rs:276
 msgid "Waiting for DJ…"
 msgstr "正在等待 DJ 回覆…"
@@ -4699,18 +4687,6 @@ msgstr "正在等待 DJ 回覆…"
 #: src/ui/dj.rs:279
 msgid "Request cancelled."
 msgstr "已取消要求。"
-
-#: src/ui/dj.rs:330
-msgid "More like this"
-msgstr "再放些類似的歌"
-
-#: src/ui/dj.rs:331
-msgid "Calmer"
-msgstr "更舒緩"
-
-#: src/ui/dj.rs:332
-msgid "More energy"
-msgstr "更有活力"
 
 #: src/ui/dj.rs:425
 msgid "Ask for some music"

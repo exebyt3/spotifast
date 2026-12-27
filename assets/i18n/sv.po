@@ -4847,18 +4847,6 @@ msgstr "Vad är du sugen på att lyssna på?"
 msgid "Let DJ pick"
 msgstr "Låt DJ välja"
 
-#: src/ui/dj.rs:200
-msgid "Focus without vocals"
-msgstr "Fokus utan sång"
-
-#: src/ui/dj.rs:201
-msgid "Upbeat indie rock"
-msgstr "Medryckande indierock"
-
-#: src/ui/dj.rs:202
-msgid "Night drive"
-msgstr "En biltur på natten"
-
 #: src/ui/dj.rs:276
 msgid "Waiting for DJ…"
 msgstr "Väntar på DJ:n…"
@@ -4866,18 +4854,6 @@ msgstr "Väntar på DJ:n…"
 #: src/ui/dj.rs:279
 msgid "Request cancelled."
 msgstr "Önskemålet avbröts."
-
-#: src/ui/dj.rs:330
-msgid "More like this"
-msgstr "Mer i samma stil"
-
-#: src/ui/dj.rs:331
-msgid "Calmer"
-msgstr "Lugnare"
-
-#: src/ui/dj.rs:332
-msgid "More energy"
-msgstr "Mer energi"
 
 #: src/ui/dj.rs:425
 msgid "Ask for some music"

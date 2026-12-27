@@ -4856,18 +4856,6 @@ msgstr "今は何を聴きたい？"
 msgid "Let DJ pick"
 msgstr "DJ におまかせ"
 
-#: src/ui/dj.rs:200
-msgid "Focus without vocals"
-msgstr "歌なしで集中"
-
-#: src/ui/dj.rs:201
-msgid "Upbeat indie rock"
-msgstr "ノリのいいインディーロック"
-
-#: src/ui/dj.rs:202
-msgid "Night drive"
-msgstr "夜のドライブ"
-
 #: src/ui/dj.rs:276
 msgid "Waiting for DJ…"
 msgstr "DJの応答を待っています…"
@@ -4875,18 +4863,6 @@ msgstr "DJの応答を待っています…"
 #: src/ui/dj.rs:279
 msgid "Request cancelled."
 msgstr "リクエストをキャンセルしました。"
-
-#: src/ui/dj.rs:330
-msgid "More like this"
-msgstr "こんな曲をもっと"
-
-#: src/ui/dj.rs:331
-msgid "Calmer"
-msgstr "もっと穏やかに"
-
-#: src/ui/dj.rs:332
-msgid "More energy"
-msgstr "もっとエネルギッシュに"
 
 #: src/ui/dj.rs:425
 msgid "Ask for some music"

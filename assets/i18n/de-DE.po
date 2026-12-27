@@ -4918,18 +4918,6 @@ msgstr "Worauf hast du Lust?"
 msgid "Let DJ pick"
 msgstr "DJ entscheiden lassen"
 
-#: src/ui/dj.rs:200
-msgid "Focus without vocals"
-msgstr "Konzentrieren ohne Gesang"
-
-#: src/ui/dj.rs:201
-msgid "Upbeat indie rock"
-msgstr "Schwungvoller Indie-Rock"
-
-#: src/ui/dj.rs:202
-msgid "Night drive"
-msgstr "Nachtfahrt"
-
 #: src/ui/dj.rs:276
 msgid "Waiting for DJ…"
 msgstr "Warten auf DJ…"
@@ -4937,18 +4925,6 @@ msgstr "Warten auf DJ…"
 #: src/ui/dj.rs:279
 msgid "Request cancelled."
 msgstr "Anfrage abgebrochen."
-
-#: src/ui/dj.rs:330
-msgid "More like this"
-msgstr "Mehr davon"
-
-#: src/ui/dj.rs:331
-msgid "Calmer"
-msgstr "Ruhiger"
-
-#: src/ui/dj.rs:332
-msgid "More energy"
-msgstr "Mehr Energie"
 
 #: src/ui/dj.rs:425
 msgid "Ask for some music"

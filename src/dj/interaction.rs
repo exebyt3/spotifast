@@ -24,6 +24,7 @@ pub struct Selection {
 /// REQUEST_PROMPT is the default reason. Field 8 is the input type (TEXT).
 fn encode(
     prompt: &str,
+    suggested: bool,
     session_id: &str,
     device_id: &str,
     current: Option<&Cluster>,
@@ -45,7 +46,7 @@ fn encode(
         }
         output.write_string(7, uri)?;
     }
-    output.write_enum(8, 2)?;
+    output.write_enum(8, if suggested { 3 } else { 2 })?;
     output.flush()?;
     drop(output);
     Ok(body)
@@ -215,8 +216,15 @@ pub async fn request(
     prompt: &str,
     current: Option<&Cluster>,
     mut replies: broadcast::Receiver<Context>,
+    suggested: bool,
 ) -> Result<Selection> {
-    let body = encode(prompt, &session.session_id(), session.device_id(), current)?;
+    let body = encode(
+        prompt,
+        suggested,
+        &session.session_id(),
+        session.device_id(),
+        current,
+    )?;
     let previous = requests(&programme(session).await?);
     let bytes = post(session, proxy, "ResolveInteractiveContext", body).await?;
     acknowledge(&bytes)?;
@@ -261,12 +269,17 @@ mod tests {
     #[test]
     fn original_text_survives_the_protobuf_request() {
         let prompt = "  что-нибудь спокойное? For work 😎  ";
-        let bytes = encode(prompt, "session", "device", None).unwrap();
+        let bytes = encode(prompt, false, "session", "device", None).unwrap();
         let mut reader = CodedInputStream::from_bytes(&bytes);
         assert_eq!(reader.read_raw_tag_or_eof().unwrap(), Some(10));
         assert_eq!(reader.read_string().unwrap(), prompt);
         assert!(bytes.ends_with(&[64, 2]));
-        assert!(encode(" ", "s", "d", None).is_err());
+        assert!(
+            encode(prompt, true, "s", "d", None)
+                .unwrap()
+                .ends_with(&[64, 3])
+        );
+        assert!(encode(" ", false, "s", "d", None).is_err());
     }
     #[test]
     fn an_acknowledgement_is_not_a_selection() {

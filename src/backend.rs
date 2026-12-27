@@ -827,7 +827,9 @@ pub enum Command {
     Player(PlayerCommand),
     /// A player command whose context has been looked up already.
     PlayerResolved(u64, PlayerCommand),
+    DjSuggestions(u64),
     AskDj {
+        suggested: bool,
         serial: u64,
         prompt: String,
     },
@@ -1063,6 +1065,10 @@ pub struct LyricsRequest {
 }
 
 pub enum Event {
+    DjSuggestions {
+        serial: u64,
+        prompts: Vec<String>,
+    },
     DjAnswer {
         serial: u64,
         generation: u64,
@@ -2633,7 +2639,12 @@ impl Worker {
                     self.resume_engine();
                 }
                 Command::ApplyProxy { request, config } => self.change_proxy(request, config, None),
-                Command::AskDj { prompt, serial } => self.ask_dj(prompt, serial),
+                Command::DjSuggestions(serial) => self.dj_suggestions(serial),
+                Command::AskDj {
+                    prompt,
+                    serial,
+                    suggested,
+                } => self.ask_dj(prompt, serial, suggested),
                 Command::CancelDj => self.cancel_dj_request(),
                 Command::PlayDjAnswer { generation, answer } => {
                     if generation == self.load_generation {

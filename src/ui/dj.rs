@@ -6,7 +6,7 @@ use crate::api::models::{PlayableItem, Track};
 use crate::app::App;
 use crate::bidi;
 use crate::dj::URI;
-use crate::dj::chat::{Chat, Reply};
+use crate::dj::chat::Reply;
 use crate::i18n::gettext;
 use crate::model::Action;
 use crate::theme::{self, Icon};
@@ -124,12 +124,6 @@ pub(super) fn side_panel(app: &mut App, ui: &mut Ui) {
     }
 }
 
-fn waiting(chat: &Chat) -> bool {
-    chat.turns
-        .iter()
-        .any(|turn| matches!(turn.reply, Reply::Waiting))
-}
-
 fn choose_set() -> Action {
     Action::PlayContext {
         uri: URI.to_owned(),
@@ -161,7 +155,7 @@ fn header(app: &mut App, ui: &mut Ui) {
             if app.dj_chat.turns.is_empty() {
                 return;
             }
-            let clear = if waiting(&app.dj_chat) {
+            let clear = if app.dj_chat.waiting() {
                 gettext(app.locale, "Cancel request and clear chat")
             } else {
                 gettext(app.locale, "Clear DJ chat")
@@ -195,17 +189,12 @@ fn welcome(app: &mut App, ui: &mut Ui, height: f32) {
         );
         ui.add_space(18.0);
         ui.spacing_mut().item_spacing.y = 8.0;
-        for (index, label) in [
-            gettext(locale, "Let DJ pick"),
-            gettext(locale, "Focus without vocals"),
-            gettext(locale, "Upbeat indie rock"),
-            gettext(locale, "Night drive"),
-        ]
-        .iter()
-        .enumerate()
-        {
+        let pick_label = gettext(locale, "Let DJ pick");
+        let labels = std::iter::once(pick_label.as_ref())
+            .chain(app.dj_chat.suggestions.iter().take(3).map(String::as_str));
+        for (index, label) in labels.enumerate() {
             let pick = index == 0;
-            let text = egui::RichText::new(label.as_ref())
+            let text = egui::RichText::new(label)
                 .font(theme::medium(14.0))
                 .color(if pick { p.on_accent } else { p.text });
             let button = egui::Button::new(text)
@@ -219,7 +208,10 @@ fn welcome(app: &mut App, ui: &mut Ui, height: f32) {
                 if pick {
                     app.actions.push(choose_set());
                 } else {
-                    app.actions.push(Action::AskDj(label.to_string()));
+                    app.actions.push(Action::AskDj {
+                        prompt: label.to_owned(),
+                        suggested: true,
+                    });
                 }
             }
         }
@@ -320,25 +312,19 @@ fn messages(app: &mut App, ui: &mut Ui) {
         }
         ui.add_space(16.0);
     }
-    if waiting(&app.dj_chat) {
+    if app.dj_chat.waiting() {
         return;
     }
     if let Some(turn) = app.dj_chat.turns.back() {
         ui.horizontal_wrapped(|ui| {
-            if matches!(turn.reply, Reply::Answer { .. }) {
-                for label in [
-                    gettext(locale, "More like this"),
-                    gettext(locale, "Calmer"),
-                    gettext(locale, "More energy"),
-                ] {
-                    if theme::pill_button(ui, &p, &label, false).clicked() {
-                        app.actions.push(Action::AskDj(label.into_owned()));
-                    }
-                }
-            } else if !turn.prompt.is_empty()
+            if !matches!(turn.reply, Reply::Answer { .. })
+                && !turn.prompt.is_empty()
                 && theme::pill_button(ui, &p, &gettext(locale, "Try again"), false).clicked()
             {
-                app.actions.push(Action::AskDj(turn.prompt.clone()));
+                app.actions.push(Action::AskDj {
+                    prompt: turn.prompt.clone(),
+                    suggested: false,
+                });
             }
             if theme::pill_button(ui, &p, &gettext(locale, "Let DJ pick"), false).clicked() {
                 app.actions.push(choose_set());
@@ -416,11 +402,11 @@ fn composer(app: &mut App, ui: &mut Ui) {
     let p = app.palette;
     let locale = app.locale;
     // A chip and Enter can land in the same frame, before actions run.
-    let busy = waiting(&app.dj_chat)
+    let busy = app.dj_chat.waiting()
         || app
             .actions
             .iter()
-            .any(|action| matches!(action, Action::AskDj(_) | Action::ClearDjChat));
+            .any(|action| matches!(action, Action::AskDj { .. } | Action::ClearDjChat));
     let chat = &mut app.dj_chat;
     let hint = gettext(locale, "Ask for some music");
     let (rect, _) =
@@ -482,8 +468,10 @@ fn composer(app: &mut App, ui: &mut Ui) {
         || (edit.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter)))
     {
         if enabled {
-            app.actions
-                .push(Action::AskDj(std::mem::take(&mut chat.draft)));
+            app.actions.push(Action::AskDj {
+                prompt: std::mem::take(&mut chat.draft),
+                suggested: false,
+            });
         }
         edit.request_focus();
     }

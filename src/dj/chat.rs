@@ -5,6 +5,7 @@ use std::collections::VecDeque;
 pub(crate) struct Chat {
     pub open: bool,
     pub focus: bool,
+    pub suggestions: Vec<String>,
     pub draft: String,
     pub turns: VecDeque<Turn>,
 }

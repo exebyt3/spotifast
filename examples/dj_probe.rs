@@ -162,7 +162,7 @@ async fn run() -> Result<()> {
     let result = tokio::time::timeout(Duration::from_secs(55), async {
         let current = prepare(&session).await?;
         let selection =
-            interaction::request(&session, &proxy, &prompt, Some(&current), replies).await?;
+            interaction::request(&session, &proxy, &prompt, Some(&current), replies, false).await?;
         println!(
             "Confirmed new DJ request: {} tracks. {}",
             selection.answer.track_uris().len(),

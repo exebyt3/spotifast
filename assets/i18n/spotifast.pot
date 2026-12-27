@@ -4184,36 +4184,12 @@ msgstr ""
 msgid "Let DJ pick"
 msgstr ""
 
-#: src/ui/dj.rs:200
-msgid "Focus without vocals"
-msgstr ""
-
-#: src/ui/dj.rs:201
-msgid "Upbeat indie rock"
-msgstr ""
-
-#: src/ui/dj.rs:202
-msgid "Night drive"
-msgstr ""
-
 #: src/ui/dj.rs:276
 msgid "Waiting for DJ…"
 msgstr ""
 
 #: src/ui/dj.rs:279
 msgid "Request cancelled."
-msgstr ""
-
-#: src/ui/dj.rs:330
-msgid "More like this"
-msgstr ""
-
-#: src/ui/dj.rs:331
-msgid "Calmer"
-msgstr ""
-
-#: src/ui/dj.rs:332
-msgid "More energy"
 msgstr ""
 
 #: src/ui/dj.rs:425
